@@ -1,7 +1,7 @@
 "use server";
 import { INTERVIEW_DECISIONS, INTERVIEW_STATUSES, NOTE_MAX, REVIEW_AREAS } from "@/lib/repReview";
 import { rpc } from "../supabase";
-import { Invalid, bool, optionalUuid, torontoToIso, uuid } from "../validate";
+import { Invalid, bool, uuid } from "../validate";
 import { run } from "./run";
 import type { ActionResult } from "../types";
 
@@ -26,33 +26,31 @@ export const saveRepScore = async (_: ActionResult, fd: FormData) =>
 export const setRepShortlist = async (_: ActionResult, fd: FormData) =>
   run(() => rpc("rep_set_shortlist", { p_id: uuid(fd, "id"), p_on: bool(fd, "on") }));
 
-// The interview tracker. api.rep_set_interview and api.rep_promote check the
-// reviewer list, the shortlist and every value again.
-// Date and time come from two fields; both empty means no time yet. Toronto time.
-function interviewAt(fd: FormData) {
-  const date = String(fd.get("date") ?? ""), time = String(fd.get("time") ?? "");
-  if (!date && !time) return null;
-  if (!date || !time) throw new Invalid("Pick both a date and a time, or leave both empty.");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) throw new Invalid("That date or time is not valid.");
-  const iso = torontoToIso(`${date}T${time}`);
-  if (!iso) throw new Invalid("That date or time is not valid.");
-  return iso;
-}
+// The interview tracker. api.rep_update_interview, api.rep_release and api.rep_promote
+// check the reviewer list, the shortlist and every value again. Who interviews and
+// when come only from the applicant's booking.
 
-// Every field is optional: an untouched status or decision stays "Not invited yet" / "Pending".
-export const saveRepInterview = async (_: ActionResult, fd: FormData) =>
+// Only the fields the form sent are changed: a status dropdown saves the status
+// alone, the "Email sent" button the status alone, the link box the link alone.
+export const updateRepInterview = async (_: ActionResult, fd: FormData) =>
   run(() => {
-    const status = String(fd.get("status") || "to_invite");
-    const decision = String(fd.get("decision") || "pending");
-    if (!(status in INTERVIEW_STATUSES)) throw new Invalid("Pick a status.");
-    if (!(decision in INTERVIEW_DECISIONS)) throw new Invalid("Pick a decision.");
-    const note = String(fd.get("note") ?? "").trim();
-    if (note.length > NOTE_MAX) throw new Invalid("Keep the note to one line.");
-    return rpc("rep_set_interview", {
-      p_id: uuid(fd, "id"), p_interviewer: optionalUuid(fd, "interviewer"),
-      p_at: interviewAt(fd), p_status: status, p_decision: decision, p_note: note,
+    const has = (k: string) => fd.has(k);
+    const status = has("status") ? String(fd.get("status")) : null;
+    const decision = has("decision") ? String(fd.get("decision")) : null;
+    if (status !== null && !(status in INTERVIEW_STATUSES)) throw new Invalid("Pick a status.");
+    if (decision !== null && !(decision in INTERVIEW_DECISIONS)) throw new Invalid("Pick a decision.");
+    const note = has("note") ? String(fd.get("note") ?? "").trim() : null;
+    if (note !== null && note.length > NOTE_MAX) throw new Invalid("Keep the note to one line.");
+    const url = has("meeting_url") ? String(fd.get("meeting_url") ?? "").trim() : null;
+    if (url && !/^https:\/\/\S+$/i.test(url)) throw new Invalid("The meeting link must start with https://");
+    return rpc("rep_update_interview", {
+      p_id: uuid(fd, "id"), p_status: status, p_decision: decision, p_note: note, p_meeting_url: url,
     });
   }, "Saved.");
+
+// The interviewer can't make it: the slot is removed and the applicant needs to rebook.
+export const releaseRep = async (_: ActionResult, fd: FormData) =>
+  run(() => rpc("rep_release", { p_id: uuid(fd, "id") }), "Released. Email them to book a new time.");
 
 export const promoteRep = async (_: ActionResult, fd: FormData) =>
   run(() => {

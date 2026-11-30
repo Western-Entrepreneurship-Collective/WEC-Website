@@ -43,14 +43,25 @@
 .os-danger-zone[open] > summary { margin-bottom: 12px; }
 .os-danger-zone h3 { font-size: 16px; color: #8a1f16; }
 
-/* The interview tracker (RepTracker.tsx). */
+/* The interview tracker (RepTracker.tsx), to his sketch of 30 Nov 2026. */
 .os-rep-table td { vertical-align: top; }
-.os-rep-edit > td { background: #faf8fc; }
-.os-rep-form { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; }
-/* Fields fill their own column and never spill into the next one. */
-.os-rep-form .os-field { min-width: 0; }
-.os-rep-form .os-field input, .os-rep-form .os-field select { width: 100%; min-width: 0; box-sizing: border-box; }
-.os-rep-form .os-rep-note { grid-column: 1 / -1; }
+.os-rep-table tr.is-mine > td { background: #faf8fc; }
+.os-rep-time.is-mine { font-weight: 600; color: var(--purple); }
+.os-rep-status { display: grid; gap: 6px; justify-items: start; min-width: 190px; }
+.os-rep-pick { font: inherit; font-size: 13px; padding: 4px 6px; max-width: 100%; }
+/* The status bar: three segments (booked, link sent, interviewed). */
+.os-rep-bar { display: inline-flex; gap: 3px; }
+.os-rep-bar > i { display: block; width: 26px; height: 6px; border-radius: 3px; background: var(--line); }
+.os-rep-bar > i.is-on { background: var(--purple); }
+.os-rep-bar.is-bad > i.is-on, .os-rep-bar.is-bad > i:first-child { background: #c0392b; }
+.os-rep-link { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.os-rep-linkform { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.os-rep-linkform input { font: inherit; font-size: 13px; padding: 4px 6px; min-width: 0; width: 200px; max-width: 100%; box-sizing: border-box; }
+.os-rep-textbtn { font: inherit; font-size: 12.5px; color: var(--purple); background: none; border: 0; padding: 2px 0; text-decoration: underline; cursor: pointer; }
+.os-rep-textbtn:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.os-rep-facts { display: grid; gap: 8px; margin: 0; }
+.os-rep-facts dd { margin: 2px 0 0; font-weight: 600; }
+.os-rep-booking p + p { margin-top: 6px; }
 .os-rep-warn { border-left-color: #a3261c; }
 .os-rep-waitlist > summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; list-style: none; }
 .os-rep-waitlist > summary::-webkit-details-marker { display: none; }

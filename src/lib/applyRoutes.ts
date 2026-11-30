@@ -16,6 +16,8 @@
  *   EXEC_APPLICATIONS_API  → src/app/api/exec-applications/
  *   REP_APPLICATIONS_PATH  → src/app/apply/first-year-rep/ (the First Year Rep application)
  *   REP_APPLICATIONS_API   → src/app/api/rep-applications/
+ *   REP_INTERVIEW_PATH     → src/app/apply/first-year-rep/interview/ (shortlisted reps book an interview)
+ *   REP_BOOKING_API        → src/app/api/rep-booking/
  *
  * ⛔ MEMBER_APPLY_PATH and /api/join belong to the member sign up. The exec
  * flow never reads, posts to or changes either of them.
@@ -31,3 +33,5 @@ export const EXEC_APPLICATIONS_PATH = "/apply/executives";
 export const EXEC_APPLICATIONS_API = "/api/exec-applications";
 export const REP_APPLICATIONS_PATH = "/apply/first-year-rep";
 export const REP_APPLICATIONS_API = "/api/rep-applications";
+export const REP_INTERVIEW_PATH = "/apply/first-year-rep/interview";
+export const REP_BOOKING_API = "/api/rep-booking";

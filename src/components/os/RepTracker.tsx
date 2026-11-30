@@ -1,39 +1,195 @@
 "use client";
 
 /**
- * First Year Rep interviews in WEC OS (/os/applications): the shortlisted
- * applicants with everyone's scores, who interviews them, when, how it went and
- * the decision; the waitlist under it, with "move up".
+ * First Year Rep interviews in WEC OS (/os/applications), laid out to his sketch
+ * of 30 Nov 2026: applicant (year, program) | interviewer | time slot | status |
+ * decision. No scores on the list; the applicant's own page has them.
  *
- * Every check is in the database (api.rep_tracker, api.rep_set_interview and
- * api.rep_promote in 20261130000100_rep_interviews.sql). WEC OS sends no email:
- * invites and offers go out from the reviewers' own mail.
+ * Applicants book their own time on joinwec.ca/apply/first-year-rep/interview,
+ * which fills in the interviewer and the time. Status and decision are picked by
+ * hand. ⛔ WEC OS never emails an applicant: the interviewer sends the meeting
+ * link from their own mailbox and presses "Email sent".
+ *
+ * Every check is in the database (20261130000200_rep_booking.sql).
  */
 import Link from "next/link";
-import { Fragment, useState } from "react";
+import { useState } from "react";
+import { useFormStatus } from "react-dom";
 import { ActionForm, SubmitButton } from "@/components/os/ActionForm";
 import { Panel } from "@/components/os/ui";
-import { promoteRep, saveRepInterview } from "@/lib/os/actions/hiring";
-import { formatDateTime, toLocalInput } from "@/lib/os/format";
+import { promoteRep, releaseRep, updateRepInterview } from "@/lib/os/actions/hiring";
+import { formatDateTime } from "@/lib/os/format";
 import {
-  INTERVIEW_DECISIONS, INTERVIEW_STATUSES, NOTE_MAX, TIME_SLOTS,
-  type InterviewDecision, type InterviewStatus, type RepReviewer, type RepScore, type RepTracker,
+  INTERVIEW_DECISIONS, INTERVIEW_STATUSES, NOTE_MAX, STATUS_STEP,
+  type InterviewDecision, type InterviewStatus, type RepTracker, type RepTrackerRow,
 } from "@/lib/repReview";
 import type { ActionResult } from "@/lib/os/types";
 import "@/styles/os-applications.css";
 
 type Action = (state: ActionResult, fd: FormData) => Promise<ActionResult>;
+/** The writes the tracker makes; the local preview swaps in pretend ones. */
+export type TrackerActions = { update: Action; release: Action; promote: Action };
+const LIVE: TrackerActions = { update: updateRepInterview, release: releaseRep, promote: promoteRep };
 
-const STATUS_TONE: Record<InterviewStatus, string> = { to_invite: "plain", invited: "warn", booked: "info", interviewed: "good", no_show: "bad" };
 const DECISION_TONE: Record<InterviewDecision, string> = { pending: "plain", pick: "info", offer_sent: "warn", accepted: "good", declined: "bad", not_selected: "bad" };
 
-export const StatusPill = ({ value }: { value: InterviewStatus }) =>
-  <span className={`os-pill os-tone-${STATUS_TONE[value]}`}>{INTERVIEW_STATUSES[value]}</span>;
 export const DecisionPill = ({ value }: { value: InterviewDecision }) =>
   <span className={`os-pill os-tone-${DECISION_TONE[value]}`}>{INTERVIEW_DECISIONS[value]}</span>;
 
-const firstName = (name: string) => name.split(" ")[0];
-const scoreLine = (scores: RepScore[]) => scores.map(s => `${firstName(s.name)} ${s.total}`).join(" · ");
+/** Three segments: booked, link sent, interviewed. Red for no-show and needs-to-rebook. */
+export function StatusBar({ value }: { value: InterviewStatus }) {
+  const step = STATUS_STEP[value];
+  const bad = value === "no_show" || value === "rebook";
+  return (
+    <span className={`os-rep-bar${bad ? " is-bad" : ""}`} role="img" aria-label={`Status: ${INTERVIEW_STATUSES[value]}`}>
+      {[1, 2, 3].map(i => <i key={i} className={i <= step ? "is-on" : ""} />)}
+    </span>
+  );
+}
+
+/** "Thu, Dec 3 · 2:00 p.m." in Toronto time. */
+export const slotLabel = (iso: string) => {
+  const d = new Date(iso);
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", weekday: "short", month: "short", day: "numeric" }).format(d);
+  const time = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", hour: "numeric", minute: "2-digit" }).format(d);
+  return `${day} · ${time}`;
+};
+
+function Saving() {
+  const { pending } = useFormStatus();
+  return pending ? <small className="os-muted"> Saving...</small> : null;
+}
+
+/** A dropdown that saves the moment it changes; only its own field is sent. */
+function PickAndSave({ id, name, value, choices, label, action }: {
+  id: string; name: "status" | "decision"; value: string; choices: Record<string, string>; label: string; action: Action;
+}) {
+  return (
+    <ActionForm action={action} ariaLabel={`${label} for this applicant`}>
+      <input type="hidden" name="id" value={id} />
+      <select name={name} defaultValue={value} aria-label={label} className="os-rep-pick"
+              onChange={e => e.currentTarget.form?.requestSubmit()}>
+        {Object.entries(choices).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+      </select>
+      <Saving />
+    </ActionForm>
+  );
+}
+
+function MeetingLink({ row, action }: { row: RepTrackerRow; action: Action }) {
+  const [editing, setEditing] = useState(false);
+  if (row.meeting_url && !editing) {
+    return (
+      <span className="os-rep-link">
+        <a className="os-btn os-btn-ghost" href={row.meeting_url} target="_blank" rel="noopener noreferrer">Join meeting</a>
+        <button type="button" className="os-rep-textbtn" onClick={() => setEditing(true)}>Change link</button>
+      </span>
+    );
+  }
+  return (
+    <ActionForm action={action} ariaLabel="Meeting link">
+      <input type="hidden" name="id" value={row.id} />
+      <div className="os-rep-linkform">
+        <input name="meeting_url" type="url" defaultValue={row.meeting_url} placeholder="Paste the meeting link (optional)" aria-label="Meeting link" />
+        <SubmitButton variant="ghost">Save link</SubmitButton>
+      </div>
+    </ActionForm>
+  );
+}
+
+function ReleaseButton({ row, action }: { row: RepTrackerRow; action: Action }) {
+  return (
+    <ActionForm action={action} ariaLabel="Release this booking"
+                confirm={`Release ${row.name}'s time? The slot is removed so nobody else books it, and they are marked "Needs to rebook". Email them yourself to pick a new time.`}>
+      <input type="hidden" name="id" value={row.id} />
+      <button type="submit" className="os-rep-textbtn">Can&apos;t make it: release</button>
+    </ActionForm>
+  );
+}
+
+/** Status bar, status dropdown, "Email sent", the meeting link and release: the daily job, on the row. */
+function StatusCell({ row, actions }: { row: RepTrackerRow; actions: TrackerActions }) {
+  return (
+    <div className="os-rep-status">
+      <StatusBar value={row.status} />
+      <PickAndSave id={row.id} name="status" value={row.status} choices={INTERVIEW_STATUSES} label="Status" action={actions.update} />
+      {row.status === "booked" ? (
+        <ActionForm action={actions.update} ariaLabel="Mark the link as sent">
+          <input type="hidden" name="id" value={row.id} />
+          <input type="hidden" name="status" value="link_sent" />
+          <SubmitButton>Email sent</SubmitButton>
+        </ActionForm>
+      ) : null}
+      {row.interview_at ? <MeetingLink row={row} action={actions.update} /> : null}
+      {row.interview_at ? <ReleaseButton row={row} action={actions.release} /> : null}
+    </div>
+  );
+}
+
+export function TrackerTable({ tracker, detailBase = "/os/applications/", actions = LIVE }: {
+  tracker: RepTracker; detailBase?: string; actions?: TrackerActions;
+}) {
+  const [onlyMine, setOnlyMine] = useState(false);
+  const rows = onlyMine ? tracker.rows.filter(r => r.mine) : tracker.rows;
+  return (
+    <Panel title={`The shortlist (${tracker.rows.length})`}
+           action={<label className="os-check"><input type="checkbox" checked={onlyMine} onChange={e => setOnlyMine(e.target.checked)} /><span>Only my interviews</span></label>}>
+      {rows.length === 0 ? <p className="os-muted">{onlyMine ? "No one has booked with you yet." : "No one is on the shortlist."}</p> : (
+        <div className="os-table-wrap" tabIndex={0} role="group" aria-label="Shortlisted applicants">
+          <table className="os-table os-rep-table">
+            <thead>
+              <tr>
+                <th scope="col">Applicant</th><th scope="col">Interviewer</th><th scope="col">Time slot</th>
+                <th scope="col">Status</th><th scope="col">Decision</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(r => (
+                <tr key={`${r.id}-${r.updated_at ?? ""}`} className={r.mine ? "is-mine" : undefined}>
+                  <td>
+                    <Link href={`${detailBase}${r.id}`}>{r.name}</Link>
+                    <small className="os-muted os-block">{r.year} · {r.program}</small>
+                    {r.note ? <small className="os-block">{r.note}</small> : null}
+                  </td>
+                  <td>{r.interviewer ? (r.mine ? <strong>You</strong> : r.interviewer) : <span className="os-muted">None yet</span>}</td>
+                  <td>
+                    {r.interview_at
+                      ? <span className={r.mine ? "os-rep-time is-mine" : "os-rep-time"}>{slotLabel(r.interview_at)}</span>
+                      : <span className="os-muted">{r.status === "rebook" ? "Needs a new time" : "No time yet"}</span>}
+                  </td>
+                  <td><StatusCell row={r} actions={actions} /></td>
+                  <td><PickAndSave id={r.id} name="decision" value={r.decision} choices={INTERVIEW_DECISIONS} label="Decision" action={actions.update} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+/** The interview block on the applicant's own page: the same controls as the row, plus the note. */
+export function InterviewPanel({ row, actions = LIVE }: { row: RepTrackerRow; actions?: TrackerActions }) {
+  return (
+    <div className="os-stack">
+      <h2>Interview</h2>
+      <dl className="os-rep-facts">
+        <div><dt className="os-muted">Interviewer</dt><dd>{row.interviewer ? (row.mine ? "You" : row.interviewer) : "None yet"}</dd></div>
+        <div><dt className="os-muted">Time slot</dt><dd>{row.interview_at ? slotLabel(row.interview_at) : row.status === "rebook" ? "Needs a new time" : "No time yet"}</dd></div>
+      </dl>
+      <div><p className="os-muted">Status</p><StatusCell row={row} actions={actions} /></div>
+      <div><p className="os-muted">Decision</p><PickAndSave id={row.id} name="decision" value={row.decision} choices={INTERVIEW_DECISIONS} label="Decision" action={actions.update} /></div>
+      <ActionForm action={actions.update} ariaLabel="Note">
+        <input type="hidden" name="id" value={row.id} />
+        <label className="os-field">Note (one line, only reviewers see it)
+          <input name="note" defaultValue={row.note} maxLength={NOTE_MAX} />
+        </label>
+        <SubmitButton variant="ghost">Save note</SubmitButton>
+      </ActionForm>
+    </div>
+  );
+}
 
 /** The send-order rule: offers first, and "not selected" emails only once everyone picked has accepted. */
 export function SendOrder({ tracker }: { tracker: RepTracker }) {
@@ -48,104 +204,20 @@ export function SendOrder({ tracker }: { tracker: RepTracker }) {
   return null;
 }
 
-export function InterviewForm({ id, reviewers, value, action = saveRepInterview }: {
-  id: string; reviewers: RepReviewer[]; action?: Action;
-  value: { interviewer_id: string | null; interview_at: string | null; status: InterviewStatus; decision: InterviewDecision; note: string };
-}) {
-  // Toronto wall-clock date and time of a saved interview, split for the two fields.
-  const [localDate = "", localTime = ""] = toLocalInput(value.interview_at).split("T");
-  // A time saved off the 15-minute grid still shows as itself.
-  const slots = localTime && !TIME_SLOTS.some(s => s.value === localTime)
-    ? [...TIME_SLOTS, { value: localTime, label: localTime }].sort((a, b) => a.value.localeCompare(b.value))
-    : TIME_SLOTS;
+/** The link to send the shortlist, the close date, and how many times are left. */
+export function BookingLink({ tracker, url }: { tracker: RepTracker; url: string }) {
+  const [copied, setCopied] = useState(false);
   return (
-    <ActionForm action={action} ariaLabel="Interview record">
-      <input type="hidden" name="id" value={id} />
-      <div className="os-rep-form">
-        <label className="os-field">Interviewer
-          <select name="interviewer" defaultValue={value.interviewer_id ?? ""}>
-            <option value="">Not set</option>
-            {reviewers.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </select>
-        </label>
-        <label className="os-field">Interview date
-          <input name="date" type="date" defaultValue={localDate} />
-        </label>
-        <label className="os-field">Start time
-          <select name="time" defaultValue={localTime}>
-            <option value="">No time yet</option>
-            {slots.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-          </select>
-        </label>
-        <label className="os-field">Status
-          <select name="status" defaultValue={value.status}>
-            {Object.entries(INTERVIEW_STATUSES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </label>
-        <label className="os-field">Decision
-          <select name="decision" defaultValue={value.decision}>
-            {Object.entries(INTERVIEW_DECISIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </label>
-        <label className="os-field os-rep-note">Note (one line)
-          <input name="note" defaultValue={value.note} maxLength={NOTE_MAX} placeholder="Booked through Calendly, Teams" />
-        </label>
-        <div className="os-row os-rep-note"><SubmitButton>Save</SubmitButton><span className="os-muted">Every field is optional.</span></div>
-      </div>
-    </ActionForm>
-  );
-}
-
-export function TrackerTable({ tracker, detailBase = "/os/applications/", saveAction }: { tracker: RepTracker; detailBase?: string; saveAction?: Action }) {
-  const [open, setOpen] = useState<string | null>(null);
-  return (
-    <Panel title={`The shortlist (${tracker.rows.length})`}>
-      {tracker.rows.length === 0 ? <p className="os-muted">No one is on the shortlist.</p> : (
-        <div className="os-table-wrap" tabIndex={0} role="group" aria-label="Shortlisted applicants">
-          <table className="os-table os-rep-table">
-            <thead>
-              <tr>
-                <th scope="col">Applicant</th><th scope="col">Average</th><th scope="col" className="os-wide-only">Scores</th>
-                <th scope="col">Interview</th><th scope="col">Status</th><th scope="col">Decision</th><th scope="col"><span className="sr-only">Update</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {tracker.rows.map(r => (
-                <Fragment key={r.id}>
-                  <tr>
-                    <td>
-                      <Link href={`${detailBase}${r.id}`}>{r.name}</Link>
-                      <small className="os-muted os-block">{r.year} · {r.program}</small>
-                      {r.note ? <small className="os-block">{r.note}</small> : null}
-                    </td>
-                    <td>{r.average !== null ? `${Number(r.average).toFixed(1)} / 20` : <span className="os-muted">None</span>}</td>
-                    <td className="os-wide-only">{scoreLine(r.scores)}</td>
-                    <td>
-                      {r.interviewer ?? <span className="os-muted">No interviewer</span>}
-                      <small className="os-muted os-block">{r.interview_at ? formatDateTime(r.interview_at) : "No time yet"}</small>
-                    </td>
-                    <td><StatusPill value={r.status} /></td>
-                    <td><DecisionPill value={r.decision} /></td>
-                    <td>
-                      <button type="button" className="os-btn os-btn-ghost" aria-expanded={open === r.id}
-                              onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? "Close" : "Update"}</button>
-                    </td>
-                  </tr>
-                  {open === r.id ? (
-                    <tr className="os-rep-edit">
-                      <td colSpan={7}>
-                        <InterviewForm key={`${r.id}-${r.updated_at ?? ""}`} id={r.id} reviewers={tracker.reviewers} value={r} action={saveAction} />
-                        {r.updated_by ? <p className="os-muted">Last changed by {r.updated_by} on {formatDateTime(r.updated_at)}</p> : null}
-                      </td>
-                    </tr>
-                  ) : null}
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </Panel>
+    <div className="os-note os-rep-booking">
+      <p><strong>Booking page for the shortlist:</strong> <a href={url} target="_blank" rel="noopener noreferrer">{url}</a>{" "}
+        <button type="button" className="os-rep-textbtn" onClick={() => { void navigator.clipboard?.writeText(url); setCopied(true); }}>{copied ? "Copied" : "Copy link"}</button>
+      </p>
+      <p className="os-muted">
+        They sign in with the email they applied with and their last name. Booking closes {formatDateTime(tracker.closes_at)}, and never inside 3 hours of a slot.
+        {" "}Open times left: {tracker.slots.map(s => `${s.name} ${s.free}`).join(" · ") || "none"}.
+        {" "}WEC OS never emails applicants: send the meeting link yourself.
+      </p>
+    </div>
   );
 }
 
@@ -162,7 +234,7 @@ export function Waitlist({ tracker, promoteAction = promoteRep }: { tracker: Rep
                 <span>{Number(w.average).toFixed(1)} / 20 <small className="os-muted">({w.scored_by} scored)</small></span>
               </div>
               <ActionForm action={promoteAction} ariaLabel={`Move ${w.name} up`}
-                          confirm={`Move ${w.name} onto the shortlist? The person they replace comes off it, with the reason you picked on record.`}>
+                          confirm={`Move ${w.name} onto the shortlist? The person they replace comes off it (and loses their booked time), with the reason you picked on record.`}>
                 <input type="hidden" name="in" value={w.id} />
                 <div className="os-row">
                   <label className="os-field">In place of
