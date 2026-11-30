@@ -94,6 +94,7 @@ const NOTIFICATION_TEXT: Record<string, string> = {
   "event.proposed": "Event proposal to review", "event.decided": "Decision on your event", "event.closed": "Event closed", "global.proposed": "Global Project to review", "global.decided": "Decision on your Global Project", "approval.pending": "Still waiting for your decision",
   "project.generated": "New project for your team", "deliverable.handed_in": "A deliverable came in", "project.team_added": "Your team was added to a project", "project.deadline": "Project due soon",
   "sop.submitted": "SOP to approve", "sop.returned": "SOP revision returned", "sop.published": "SOP revision published", "sop.review_due": "SOP due for review", "announcement.published": "New announcement",
+  "rep.booked": "A First Year Rep booked an interview with you: send the meeting link", "rep.cancelled": "A First Year Rep interview with you was moved or cancelled",
 };
 export const notificationText = (kind: string) => NOTIFICATION_TEXT[kind] ?? kind;
 
@@ -106,6 +107,7 @@ export function entityHref(type: string, id: string | null) {
     case "sop": return `/os/sops/${id}`;
     case "meeting": return `/os/meetings/${id}`;
     case "announcement": return "/os";
+    case "rep_application": return `/os/applications/${id}`;
     default: return null;
   }
 }

@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RepScoreForm, ShortlistButton } from "@/components/os/ApplicationsBoard";
-import { DecisionPill, InterviewForm, StatusPill } from "@/components/os/RepTracker";
+import { DecisionPill, InterviewPanel, StatusBar } from "@/components/os/RepTracker";
 import { Page, Panel } from "@/components/os/ui";
 import { requireMe } from "@/lib/os/dal";
 import { RpcError, rpc } from "@/lib/os/supabase";
 import { REP_STAGES, type RepFieldId } from "@/lib/repApplications";
-import { REVIEW_AREAS, SHORTLIST_SIZE, type RepApplicationFull, type RepReview, type RepTracked } from "@/lib/repReview";
+import { INTERVIEW_STATUSES, REVIEW_AREAS, SHORTLIST_SIZE, type RepApplicationFull, type RepReview, type RepTracked } from "@/lib/repReview";
 
 export const metadata: Metadata = { title: "Application" };
 
@@ -89,11 +89,10 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
             </dl>
             {tracked ? (
               <div className="os-stack">
-                <h2>Interview</h2>
                 {tracked.shortlisted ? (
-                  <InterviewForm key={a.id} id={a.id} reviewers={tracked.reviewers} value={tracked} />
+                  <InterviewPanel key={`${a.id}-${tracked.status}-${tracked.decision}-${tracked.meeting_url}-${tracked.note}-${tracked.interview_at}`} row={{ ...tracked, id: a.id, name: a.name, year: a.year, program: a.program, updated_at: null, updated_by: null }} />
                 ) : (
-                  <p><StatusPill value={tracked.status} /> <DecisionPill value={tracked.decision} /> <span className="os-muted">Taken off the interview list.</span></p>
+                  <p><StatusBar value={tracked.status} /> {INTERVIEW_STATUSES[tracked.status]} <DecisionPill value={tracked.decision} /> <span className="os-muted">Taken off the interview list.</span></p>
                 )}
                 {/* Scores are open here, so a new score would not be blind: scoring stops. */}
                 {r.mine ? <RepScoreForm key={`score-${a.id}`} id={a.id} mine={r.mine} locked /> : <p className="os-muted">Scoring is closed for people on the interview list.</p>}

@@ -1,0 +1,32 @@
+/* The First Year Rep interview picker (RepInterviewBooking.tsx). Everything else
+   on the page uses the application form's exec-* classes. Only tokens from
+   tokens.css. Mobile first, 375px up. */
+
+.bk-picker { display: grid; gap: 18px; margin-top: 24px; }
+@media (min-width: 700px) { .bk-picker { grid-template-columns: 200px 1fr; gap: 28px; } }
+
+/* Days: a row that scrolls sideways on a phone, a column on a laptop. */
+.bk-days { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.bk-days::-webkit-scrollbar { display: none; }
+@media (min-width: 700px) { .bk-days { flex-direction: column; overflow: visible; } }
+.bk-day {
+  flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 84px; min-height: 52px;
+  padding: 9px 12px; background: var(--white); color: var(--purple); border: 1px solid var(--line); cursor: pointer; text-align: left;
+}
+@media (min-width: 700px) { .bk-day { flex-direction: row; align-items: baseline; gap: 10px; } }
+.bk-day:hover { border-color: var(--purple); }
+.bk-day.is-on { background: var(--purple); color: var(--white); border-color: var(--purple); }
+.bk-day-w { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.bk-day-d { font-family: var(--display); font-size: 16px; }
+
+.bk-day-title { font-family: var(--display); font-size: 17px; margin-bottom: 12px; }
+.bk-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+.bk-time {
+  min-height: 48px; padding: 10px; font: inherit; font-size: 15px; font-weight: 600; color: var(--purple);
+  background: var(--white); border: 1px solid var(--purple); cursor: pointer;
+}
+.bk-time:hover { background: var(--purple-tint); }
+.bk-time.is-on { background: var(--green); border-color: var(--green); color: var(--white); }
+.bk-day:focus-visible, .bk-time:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+.bk-small { color: var(--muted); font-size: 13px; line-height: 1.5; margin-top: 18px; }

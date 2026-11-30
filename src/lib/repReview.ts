@@ -24,33 +24,34 @@ export type RepList = { shortlist_count: number; can_close_round: boolean; rows:
  * Keys are the database's own values, in the order the page offers them.
  */
 export const INTERVIEW_STATUSES = {
-  to_invite: "Not invited yet", invited: "Invited", booked: "Booked", interviewed: "Interviewed", no_show: "No show",
+  to_invite: "Not booked", booked: "Booked, link not sent", link_sent: "Link sent", interviewed: "Interviewed",
+  no_show: "No-show", rebook: "Needs to rebook",
 } as const;
+/** How far along each status is, for the bar on the tracker (out of 3). */
+export const STATUS_STEP: Record<keyof typeof INTERVIEW_STATUSES, number> = {
+  to_invite: 0, rebook: 0, booked: 1, link_sent: 2, interviewed: 3, no_show: 3,
+};
 export const INTERVIEW_DECISIONS = {
   pending: "Pending", pick: "Picked", offer_sent: "Offer sent", accepted: "Accepted", declined: "Declined", not_selected: "Not selected",
 } as const;
 export type InterviewStatus = keyof typeof INTERVIEW_STATUSES;
-/** Interview start times on the form: every 15 minutes, 8:00 a.m. to 9:45 p.m., Toronto time. */
-export const TIME_SLOTS = Array.from({ length: 56 }, (_, i) => {
-  const h = 8 + Math.floor(i / 4), m = (i % 4) * 15;
-  const value = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-  return { value, label: `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "a.m." : "p.m."}` };
-});
 export type InterviewDecision = keyof typeof INTERVIEW_DECISIONS;
 
 export type RepScore = { reviewer_id: string; name: string; areas: number[]; total: number; note: string };
-export type RepReviewer = { id: string; name: string };
 export type RepTrackerRow = {
-  id: string; name: string; year: string; program: string; hours: string; dates: string;
-  average: number | null; scores: RepScore[];
+  id: string; name: string; year: string; program: string;
   interviewer_id: string | null; interviewer: string | null; interview_at: string | null;
-  status: InterviewStatus; decision: InterviewDecision; note: string;
+  /** The booking is with the person looking at the page. */
+  mine: boolean;
+  status: InterviewStatus; decision: InterviewDecision; note: string; meeting_url: string;
   updated_at: string | null; updated_by: string | null;
 };
 export type RepTracker = {
+  me: string;
   can_close_round: boolean;
   application_count: number;
-  reviewers: RepReviewer[];
+  closes_at: string;
+  slots: { name: string; free: number; booked: number }[];
   rows: RepTrackerRow[];
   dropped: { id: string; name: string; decision: InterviewDecision; note: string; updated_at: string }[];
   waitlist: { id: string; name: string; year: string; program: string; average: number; scored_by: number }[];
@@ -58,9 +59,8 @@ export type RepTracker = {
 /** One tracked applicant (api.rep_tracked); null for anyone the tracker does not show. */
 export type RepTracked = {
   shortlisted: boolean; scores: RepScore[];
-  interviewer_id: string | null; interview_at: string | null;
-  status: InterviewStatus; decision: InterviewDecision; note: string;
-  reviewers: RepReviewer[];
+  interviewer_id: string | null; interviewer: string | null; interview_at: string | null; mine: boolean;
+  status: InterviewStatus; decision: InterviewDecision; note: string; meeting_url: string;
 } | null;
 
 export type RepApplicationFull = {

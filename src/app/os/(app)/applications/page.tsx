@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DangerZone } from "@/components/os/ApplicationsBoard";
-import { Dropped, SendOrder, TrackerTable, Waitlist } from "@/components/os/RepTracker";
+import { BookingLink, Dropped, SendOrder, TrackerTable, Waitlist } from "@/components/os/RepTracker";
 import { Page, Stat } from "@/components/os/ui";
+import { osSiteUrl } from "@/lib/os/config";
 import { requireMe } from "@/lib/os/dal";
 import { RpcError, rpc } from "@/lib/os/supabase";
+import { REP_INTERVIEW_PATH } from "@/lib/applyRoutes";
 import type { RepTracker } from "@/lib/repReview";
 
 export const metadata: Metadata = { title: "Interviews" };
 
-// The First Year Rep interviews: the shortlist with every score, who interviews
-// each person, when, how it went and the decision. Scoring lives on
-// /os/applications/all, unchanged.
+// The First Year Rep interviews, to his sketch of 30 Nov 2026: the shortlist with who
+// interviews each person, their booked time, status and decision. No scores here;
+// each applicant's own page has them. Scoring lives on /os/applications/all.
 export default async function InterviewsPage() {
   await requireMe();
   // The database decides who may see this. Anyone off the reviewer list gets a
@@ -29,15 +31,16 @@ export default async function InterviewsPage() {
   const picks = count(r => ["pick", "offer_sent", "accepted"].includes(r.decision));
   return (
     <Page eyebrow="First Year Rep hiring" title="Interviews"
-          subtitle="Visible to the hiring reviewers only. Each person books with whichever interviewer suits them; record it here so everyone sees the same list."
+          subtitle="Visible to the hiring reviewers only. Applicants book their own time; WEC OS fills in who and when. You pick the status and decision."
           actions={<Link className="os-btn os-btn-ghost" href="/os/applications/all">All applicants and scoring</Link>}>
       <div className="os-stack-lg">
         <div className="os-stats">
-          <Stat label="Booked" value={`${count(r => r.status === "booked" || r.status === "interviewed")} of ${n}`} />
+          <Stat label="Booked" value={`${count(r => r.interview_at !== null)} of ${n}`} />
+          <Stat label="Links to send" value={`${count(r => r.status === "booked")}`} />
           <Stat label="Interviewed" value={`${count(r => r.status === "interviewed")} of ${n}`} />
           <Stat label="Picked" value={`${picks} of ${n}`} />
-          <Stat label="Offers accepted" value={`${count(r => r.decision === "accepted")} of ${picks}`} />
         </div>
+        <BookingLink tracker={tracker} url={`${osSiteUrl()}${REP_INTERVIEW_PATH}`} />
         <SendOrder tracker={tracker} />
         <TrackerTable tracker={tracker} />
         <Waitlist tracker={tracker} />
