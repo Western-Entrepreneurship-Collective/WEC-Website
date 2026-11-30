@@ -157,9 +157,9 @@ export function DangerZone({ count }: { count: number }) {
       <summary>Danger zone <span className="os-muted">VP Operations only</span></summary>
       <div className="os-stack">
         <h3>Close the round</h3>
-        <p>Do this only after the reps have accepted their offers. It deletes all {count} applications, every score and the shortlist, as the privacy policy promises. It cannot be undone.</p>
+        <p>Do this only after the reps have accepted their offers. It deletes all {count} applications, every score, the shortlist and every interview record, as the privacy policy promises. It cannot be undone.</p>
         <ActionForm action={closeRepRound} ariaLabel="Close the round"
-                    confirm={`Delete all ${count} applications, every score and the shortlist? This cannot be undone.`}>
+                    confirm={`Delete all ${count} applications, every score, the shortlist and every interview record? This cannot be undone.`}>
           <div className="os-stack">
             <label className="os-field">Type DELETE to confirm
               <input name="confirm" autoComplete="off" spellCheck={false} />

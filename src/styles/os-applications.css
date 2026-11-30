@@ -42,3 +42,22 @@
 .os-danger-zone > summary:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }
 .os-danger-zone[open] > summary { margin-bottom: 12px; }
 .os-danger-zone h3 { font-size: 16px; color: #8a1f16; }
+
+/* The interview tracker (RepTracker.tsx). */
+.os-rep-table td { vertical-align: top; }
+.os-rep-edit > td { background: #faf8fc; }
+.os-rep-form { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; }
+/* Fields fill their own column and never spill into the next one. */
+.os-rep-form .os-field { min-width: 0; }
+.os-rep-form .os-field input, .os-rep-form .os-field select { width: 100%; min-width: 0; box-sizing: border-box; }
+.os-rep-form .os-rep-note { grid-column: 1 / -1; }
+.os-rep-warn { border-left-color: #a3261c; }
+.os-rep-waitlist > summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; list-style: none; }
+.os-rep-waitlist > summary::-webkit-details-marker { display: none; }
+.os-rep-waitlist > summary h2::before { content: "+ "; color: var(--purple); }
+.os-rep-waitlist[open] > summary h2::before { content: "- "; }
+.os-rep-waitlist > summary:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }
+.os-rep-waitlist[open] > summary { margin-bottom: 12px; }
+.os-rep-wait { padding: 0; list-style: none; }
+.os-rep-wait > li { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 8px; }
+.os-rep-wait-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
