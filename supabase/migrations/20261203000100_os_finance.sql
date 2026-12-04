@@ -564,6 +564,7 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   perform private.require_active();
   perform private.require_perm('finance.manage');
+  if private.can_read_event(p_event) is not true then perform private.not_found(); end if;
   return query select n.budget, n.estimated_budget, n.pending, n.approved, n.spent, n.paid_back, n.remaining
     from private.event_finance_numbers(p_event) n;
 end $$;

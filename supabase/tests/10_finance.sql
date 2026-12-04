@@ -2,7 +2,7 @@
 -- person sees, the numbers per event, and what the audit log keeps (never an amount).
 begin;
 \ir helpers.psql
-select plan(170);
+select plan(171);
 
 -- The version of a request a page would hold, for the optimistic-concurrency check.
 create function tests.ver(k text) returns timestamptz language sql stable security definer set search_path = '' as $$
@@ -216,6 +216,7 @@ select is((select count(*)::int from api.finance_overview(gen_random_uuid())), 0
 select is((select count(*)::int from api.finance_overview() where event_id = 'e0000000-0000-0000-0000-0000000000f1'), 1, 'and lists every event of it');
 select is((select count(*)::int from api.finance_overview() where event_id = current_setting('t.draft')::uuid), 0, 'but not a draft event by someone else, which the VP Finance can''t read');
 select throws_ok($$select api.set_event_budget(current_setting('t.draft')::uuid, 100, '')$$, 'P0404', null, 'and setting its budget is not found');
+select throws_ok($$select * from api.event_finance(current_setting('t.draft')::uuid)$$, 'P0404', null, 'and neither are its numbers');
 
 -- ─── Who sees what ──────────────────────────────────────────────────────────
 reset role;
