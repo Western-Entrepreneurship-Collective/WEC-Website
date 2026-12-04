@@ -7,7 +7,7 @@ import { confirmUpload, prepareUpload } from "@/lib/os/actions/work";
 const ACCEPT = ".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.docx,.xlsx,.pptx";
 
 /** Goes straight to Storage on a one-path signed URL: Server Actions cap at 1 MB. */
-export function Upload({ type, entity, accept = ACCEPT, label = "Attach a file", multiple }: { type: "task" | "meeting" | "sop"; entity: string; accept?: string; label?: string; multiple?: boolean }) {
+export function Upload({ type, entity, accept = ACCEPT, label = "Attach a file", multiple }: { type: "task" | "meeting" | "sop" | "expense"; entity: string; accept?: string; label?: string; multiple?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

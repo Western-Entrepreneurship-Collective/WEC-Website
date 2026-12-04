@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/os/ActionForm";
+import { EventFinance } from "@/components/os/EventFinance";
 import { Field, Hidden, Meter, Panel, Pill, Person, Section, Status } from "@/components/os/ui";
 import { archiveEvent, decideEvent, rescheduleEvent, setEventStatus, submitEvent } from "@/lib/os/actions/work";
 import { can, getDirectory, nameLookup, requireMe } from "@/lib/os/dal";
@@ -155,6 +156,8 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
           </div>
         </Section>
       ) : null}
+
+      <EventFinance me={me} eventId={id} />
 
       <div className="os-split">
         <div className="os-stack-lg">

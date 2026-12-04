@@ -70,3 +70,14 @@ export function torontoToIso(local: string) {
   const shown = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
   return new Date(asUtc.getTime() + (asUtc.getTime() - shown)).toISOString();
 }
+
+/** Dollars and cents as typed ("12", "12.5", "$1,200.00"). Returned as a string so the database reads it as exact money. */
+export function money(fd: FormData, key: string, opts: { label?: string; allowZero?: boolean } = {}) {
+  const label = opts.label ?? "The amount";
+  const raw = String(fd.get(key) ?? "").trim().replace(/^\$/, "").replace(/,/g, "");
+  if (!raw) throw new Invalid(`${label} is required.`);
+  if (!/^\d{1,8}(\.\d{1,2})?$/.test(raw)) throw new Invalid(`${label} must be dollars and cents, like 12.50.`);
+  const value = Number(raw);
+  if (value === 0 && !opts.allowZero) throw new Invalid(`${label} must be more than $0.`);
+  return raw;
+}
