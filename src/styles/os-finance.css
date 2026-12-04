@@ -39,6 +39,7 @@
 /* A decision */
 .os-fin-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
 .os-fin-compare > div { display: grid; gap: 2px; background: #f1ecf7; border-radius: 12px; padding: 12px 14px; }
+.os-fin-compare > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .os-fin-compare dt { font-size: 12.5px; color: #3f3849; }
 .os-fin-compare dd { margin: 0; overflow-wrap: anywhere; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .os-fin-flag { margin: 0; }

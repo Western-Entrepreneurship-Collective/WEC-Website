@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/os/ActionForm";
 import "@/styles/os-finance.css";
+import { type Numbers } from "@/components/os/finance";
+import { PaidField } from "@/components/os/PaidField";
 import { Upload } from "@/components/os/Upload";
 import { Field, Hidden, Panel, Pill } from "@/components/os/ui";
 import {
@@ -10,7 +12,7 @@ import {
 } from "@/lib/os/actions/finance";
 import { can, getDirectory, nameLookup, requireMe } from "@/lib/os/dal";
 import { formatDate, formatDateTime, formatMoney, label, todayToronto, torontoDateKey } from "@/lib/os/format";
-import { createClient } from "@/lib/os/supabase";
+import { createClient, rpc } from "@/lib/os/supabase";
 
 export const metadata: Metadata = { title: "Expense request" };
 
@@ -53,6 +55,13 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
   const approvedOn = r.decided_at ? torontoDateKey(new Date(r.decided_at)) : null;
   const boughtEarly = Boolean(r.purchased_on && approvedOn && r.purchased_on < approvedOn);
   const over = r.actual_amount != null && r.approved_amount != null ? Math.round((r.actual_amount - r.approved_amount) * 100) / 100 : 0;
+  const owed = r.payback_amount;
+  const cents = (n: number) => Math.round(n * 100) / 100;
+  const asked = Number(r.estimated_amount);
+  const budget = manager && r.status === "requested"
+    ? await rpc<Numbers[]>("event_finance", { p_event: r.event_id }).then(rows => rows[0] ?? null).catch(() => null)
+    : null;
+  const overBudget = budget && budget.budget != null && budget.remaining != null && asked > budget.remaining ? cents(asked - budget.remaining) : 0;
   const reviewing = manager && r.status === "reimbursement_submitted";
   const reasonShown = Boolean(r.receipt_missing_reason) && !reviewing;
   const preparing = mine && ["approved", "reimbursement_returned"].includes(r.status);
@@ -70,6 +79,8 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
         <div className="os-stack-lg">
           {r.status === "requested" && manager ? (
             <Panel title="Your decision">
+              {budget && budget.budget == null ? <p className="os-alert os-fin-flag" data-testid="budget-warning"><strong>This event has no budget set.</strong> Nothing can be checked against a budget. You can still approve this request. Set the budget from the event page.</p> : null}
+              {overBudget > 0 && budget?.budget != null ? <p className="os-alert os-fin-flag" data-testid="budget-warning"><strong>Approving {formatMoney(asked)} takes this event {formatMoney(overBudget)} over its budget of {formatMoney(budget.budget)}.</strong> This uses the amount they asked for, so it changes if you approve a different amount. You can still approve it.</p> : null}
               <ActionForm keepOnError action={decideExpenseRequest} className="os-stack">
                 {hidden}
                 <Field label="Amount to approve" hint={`They asked for ${formatMoney(r.estimated_amount)}. You can approve less.`}>
@@ -89,8 +100,9 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
               <dl className="os-fin-compare">
                 <div><dt>Approved</dt><dd>{formatMoney(r.approved_amount)}</dd></div>
                 <div><dt>Actually paid</dt><dd>{formatMoney(r.actual_amount)}</dd></div>
+                <div><dt>Will be paid back</dt><dd>{formatMoney(owed)}</dd></div>
               </dl>
-              {over > 0 ? <p className="os-alert os-fin-flag"><strong>{formatMoney(over)} over what was approved.</strong> Approving this pays back the full amount they paid.</p> : null}
+              {over > 0 ? <p className="os-alert os-fin-flag"><strong>{formatMoney(over)} over what was approved.</strong> Approving this pays back only the approved {formatMoney(r.approved_amount)}. The extra {formatMoney(over)} is not paid back.</p> : null}
               {boughtEarly ? <p className="os-alert os-fin-flag"><strong>Bought before it was approved.</strong> The purchase is dated {formatDate(r.purchased_on)} and the approval was {formatDate(r.decided_at)}.</p> : null}
               {receipts.length === 0 ? <p className="os-note">No receipt. {r.receipt_missing_reason ? <>Their reason: {r.receipt_missing_reason}</> : "No reason was given."}</p> : null}
               <ActionForm keepOnError action={decideReimbursement} className="os-stack">
@@ -107,7 +119,8 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
 
           {r.status === "reimbursement_approved" && manager ? (
             <Panel title="Pay it back">
-              <p>Send {formatMoney(r.actual_amount)} to {nameOf(r.requester_id)}, then mark it here.</p>
+              <p>Send {formatMoney(owed)} to {nameOf(r.requester_id)}, then mark it here.</p>
+              {over > 0 ? <p className="os-muted">They paid {formatMoney(r.actual_amount)}, but only {formatMoney(r.approved_amount)} was approved.</p> : null}
               <ActionForm keepOnError action={markReimbursed} className="os-stack">
                 {hidden}
                 <Field label="Note" hint="Optional. For example, how it was sent."><textarea name="note" rows={2} maxLength={2000} /></Field>
@@ -139,9 +152,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
                 <p className="os-muted">Buy it first, then say what you paid. Add the receipt above, or say why you don&apos;t have one.</p>
                 <ActionForm keepOnError action={submitReimbursement} className="os-stack os-fin-form">
                   {hidden}
-                  <Field label="What you paid" hint={`Approved: ${formatMoney(r.approved_amount)}`}>
-                    <input name="actual" inputMode="decimal" autoComplete="off" defaultValue={r.actual_amount != null ? Number(r.actual_amount).toFixed(2) : ""} required />
-                  </Field>
+                  <PaidField approved={Number(r.approved_amount)} defaultValue={r.actual_amount != null ? Number(r.actual_amount).toFixed(2) : ""} />
                   <Field label="Purchase date"><input name="purchased_on" type="date" max={today} defaultValue={r.purchased_on ?? today} required /></Field>
                   <Field label="If you don't have a receipt, say why"><textarea name="no_receipt_reason" rows={2} maxLength={1000} defaultValue={r.receipt_missing_reason ?? ""} /></Field>
                   <div><SubmitButton>{r.status === "approved" ? "Send for reimbursement" : "Send reimbursement again"}</SubmitButton></div>
@@ -177,6 +188,11 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
             </Panel>
           ) : null}
 
+          {mine && over > 0 && !preparing && r.status !== "reimbursement_rejected" ? (
+            <p className="os-note" data-testid="payback-note">
+              You paid {formatMoney(r.actual_amount)} and {formatMoney(r.approved_amount)} was approved, so {r.status === "reimbursed" ? `you were paid back ${formatMoney(owed)}` : `${formatMoney(owed)} is what you get back`}.
+            </p>
+          ) : null}
           {mine && WAITING[r.status] && !(manager && ["requested", "reimbursement_submitted", "reimbursement_approved"].includes(r.status)) ? <p className="os-note">{WAITING[r.status]}</p> : null}
           {manager && r.status === "approved" && !mine ? <p className="os-note">Approved. Waiting for {nameOf(r.requester_id)} to buy it and send the receipt.</p> : null}
           {manager && r.status === "reimbursement_returned" && !mine ? <p className="os-note">Sent back. Waiting for {nameOf(r.requester_id)} to send it again.</p> : null}
@@ -190,6 +206,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
               <div><dt>Estimate</dt><dd>{formatMoney(r.estimated_amount)}</dd></div>
               {r.approved_amount != null ? <div><dt>Approved</dt><dd>{formatMoney(r.approved_amount)}</dd></div> : null}
               {r.actual_amount != null ? <div><dt>Paid</dt><dd>{formatMoney(r.actual_amount)}</dd></div> : null}
+              {owed != null && !["reimbursement_rejected", "reimbursement_returned"].includes(r.status) ? <div><dt>{r.status === "reimbursed" ? "Paid back" : "To be paid back"}</dt><dd>{formatMoney(owed)}</dd></div> : null}
               {r.purchased_on ? <div><dt>Bought on</dt><dd>{formatDate(r.purchased_on)}</dd></div> : null}
               <div><dt>Why</dt><dd>{r.reason || "Not given"}</dd></div>
             </dl>
