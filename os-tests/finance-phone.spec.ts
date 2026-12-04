@@ -80,6 +80,10 @@ for (const width of WIDTHS) {
       await page.waitForLoadState("networkidle");
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, "permissions scrolls sideways").toBeLessThanOrEqual(1);
+      const box = await row.locator(".os-matrix-fixed").boundingBox();
+      const width = page.viewportSize()!.width;
+      expect(box!.x, "read-only row starts off screen").toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width, "read-only row is cut off on the right").toBeLessThanOrEqual(width);
     });
 
     test("the requester's screens", async ({ page }) => {
