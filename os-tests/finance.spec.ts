@@ -201,6 +201,6 @@ test("the budget page adds up what happened, for the VP Finance only", async ({ 
   await expect(page.getByRole("heading", { name: "Nothing here" })).toBeVisible();
   await page.goto(`/os/events/${event}`);
   await expect(page.locator("#finance .os-fin-tiles")).toContainText("$341.50");
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Finance" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Expenses" })).toBeVisible();
   await archiveFinanceEvent(event);
 });

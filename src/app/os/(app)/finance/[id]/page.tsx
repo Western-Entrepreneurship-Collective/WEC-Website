@@ -60,7 +60,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="os-page os-fin os-fin-page">
-      <nav className="os-crumbs" aria-label="You are here"><Link href="/os/finance">Finance</Link></nav>
+      <nav className="os-crumbs" aria-label="You are here"><Link href="/os/finance">Expenses</Link></nav>
       <header className="os-fin-head">
         <h1>{r.item}</h1>
         <div className="os-row os-wrap"><Pill value={r.status} /><span className="os-muted">{event ? <Link className="os-link" href={`/os/events/${event.id}`}>{event.name}</Link> : "An event"}</span></div>

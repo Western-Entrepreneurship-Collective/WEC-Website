@@ -34,7 +34,7 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
   };
 
   return (
-    <Page className="os-fin" title="Budgets" eyebrow="Finance" subtitle="What each event has to spend, and where it stands." actions={<Link className="os-btn os-btn-ghost" href="/os/finance">Back to requests</Link>}>
+    <Page className="os-fin" title="Budgets" eyebrow="Expenses" subtitle="What each event has to spend, and where it stands." actions={<Link className="os-btn os-btn-ghost" href="/os/finance">Back to requests</Link>}>
       {list.length > 1 ? (
         <nav className="os-overview-filter" aria-label="School year">
           {list.map(y => <Link key={y.id} href={`/os/finance/budget?year=${y.id}`} aria-current={y.id === picked?.id ? "page" : undefined}>{y.label}</Link>)}

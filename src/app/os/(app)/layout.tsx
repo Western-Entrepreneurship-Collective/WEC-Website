@@ -29,7 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/os/events", label: "Events" },
     { href: "/os/teams", label: "Teams" },
     { href: "/os/calendar", label: "Calendar" },
-    { href: "/os/finance", label: "Finance" },
+    { href: "/os/finance", label: "Expenses" },
     ...(reviewsApplications ? [{ href: "/os/applications", label: "Applications" }] : []),
     ...(can(me, "overview.view") ? [{ href: "/os/overview", label: "Team overview" }] : []),
     ...(can(me, "members.view") ? [{ href: "/os/members", label: "Members" }] : []),

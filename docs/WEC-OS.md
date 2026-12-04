@@ -91,7 +91,7 @@ Test a restore once, into a local stack, before trusting it.
 
 ## How the screens are organized
 
-The top bar has **My tasks**, **Projects**, **Events**, **Teams**, **Calendar** and **Finance**, plus **Team overview** for the Director of Administration and the President, **All of WEC** for the President and **Admin** for administrators. SOPs and meeting notes open from each team's page and from the menu under your initials.
+The top bar has **My tasks**, **Projects**, **Events**, **Teams**, **Calendar** and **Expenses**, plus **Team overview** for the Director of Administration and the President, **All of WEC** for the President and **Admin** for administrators. SOPs and meeting notes open from each team's page and from the menu under your initials.
 
 A new executive lands on a welcome guide once, then on My tasks. Every task belongs to a project. A task is for a person, or for another team, whose VP takes it, assigns it or declines it. The team doing it marks it done, with no sign-off, and the team that asked can reopen it. A project is either just one team's, or shared with the teams its creator chooses, with no approval step.
 
@@ -107,7 +107,7 @@ Every rule below lives in the database, and `supabase/tests/01_access_matrix.sql
 - **Internal projects:** the owning team and the President. Linking to an event opens nothing. A team can choose to show an event lead a name and a percentage, never tasks.
 - **Shared projects (kind `GLOBAL`):** every executive sees the name and progress. Tasks stay with the teams chosen.
 - **Cross-team tasks:** both teams see that one task and the name of the project it belongs to, and nothing else from it.
-- **Finance:** a person sees the expense requests they made. An event's leads see every request and the budget for that event. The VP Finance, who holds `finance.manage`, sees all of it, decides every step and sets budgets. The same rules cover a request's history and its receipts. Everyone else, including administrators, sees none of it, and the audit log holds statuses and field names but never an amount, an item or a note. `supabase/tests/10_finance.sql` proves it.
+- **Expenses (finance):** a person sees the expense requests they made. An event's leads see every request and the budget for that event. The VP Finance, who holds `finance.manage`, sees all of it, decides every step and sets budgets. The same rules cover a request's history and its receipts. Everyone else, including administrators, sees none of it, and the audit log holds statuses and field names but never an amount, an item or a note. `supabase/tests/10_finance.sql` proves it.
 - **Vacant seats:** a request goes to the next filled seat up the reporting line. With the President's seat vacant too, it waits on the admin overview, showing only which department it is for.
 
 Change defaults under Administration → Permissions. Internal privacy, archives being read-only and the audit log being uneditable are not settings.
@@ -153,7 +153,7 @@ Who may ask: an executive who is a lead of the event, or leads or takes part in 
 
 A reimbursement needs a receipt or a reason there isn't one, and a purchase date no later than today in Toronto. Receipts are uploaded and removed on the request page, only by the requester, and only while it is approved or sent back. They are kept in the private attachments bucket and open through `/os/attachments/[id]`. Every decision and every step is written to `os.expense_history`, which is what the request page shows under What happened.
 
-Each event can have a budget (`os.event_budgets`), set by the VP Finance from the event page, separate from the estimated budget on the event form. For an event the numbers are Budget, Waiting for approval, Approved (which includes what was later spent), Spent, Paid back and Left. Left is the budget minus approved or, once sent, spent money, and it ignores requests still waiting. The screens are Finance (`/os/finance`), the request form (`/os/finance/new`), a request (`/os/finance/[id]`), Budgets for the school year (`/os/finance/budget`, VP Finance only) and the Budget and expenses section of the event page, which shows only what the viewer may see.
+Each event can have a budget (`os.event_budgets`), set by the VP Finance from the event page, separate from the estimated budget on the event form. For an event the numbers are Budget, Waiting for approval, Approved (which includes what was later spent), Spent, Paid back and Left. Left is the budget minus approved or, once sent, spent money, and it ignores requests still waiting. The screens are Expenses (`/os/finance`), the request form (`/os/finance/new`), a request (`/os/finance/[id]`), Budgets for the school year (`/os/finance/budget`, VP Finance only) and the Budget and expenses section of the event page, which shows only what the viewer may see.
 
 ## The year-end transition
 

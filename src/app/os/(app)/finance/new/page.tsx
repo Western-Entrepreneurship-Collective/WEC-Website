@@ -15,11 +15,11 @@ export default async function NewExpensePage({ searchParams }: { searchParams: P
   const { event } = await searchParams;
   const events = await rpc<{ id: string; name: string; starts_at: string }[]>("my_expense_events");
   return (
-    <Page className="os-fin" title="Request an expense" subtitle="Get approval before you buy. WEC pays you back after, once you send the receipt." eyebrow="Finance">
+    <Page className="os-fin" title="Request an expense" subtitle="Get approval before you buy. WEC pays you back after, once you send the receipt." eyebrow="Expenses">
       {events.length === 0 ? (
         <Panel>
           <p>You are not on an event that can take expense requests yet. Requests open once an event is approved, for the people working on it.</p>
-          <div><Link className="os-btn os-btn-ghost" href="/os/finance">Back to Finance</Link></div>
+          <div><Link className="os-btn os-btn-ghost" href="/os/finance">Back to Expenses</Link></div>
         </Panel>
       ) : (
         <Panel>

@@ -5,7 +5,7 @@ import { Page, Section } from "@/components/os/ui";
 import { can, getDirectory, nameLookup, requireMe } from "@/lib/os/dal";
 import { createClient, rpc } from "@/lib/os/supabase";
 
-export const metadata: Metadata = { title: "Finance" };
+export const metadata: Metadata = { title: "Expenses" };
 
 const OPEN = ["requested", "approved", "reimbursement_submitted", "reimbursement_returned", "reimbursement_approved"];
 const FILTERS: { key: string; label: string; match: (status: string) => boolean }[] = [
@@ -42,7 +42,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   return (
     <Page
       className="os-fin"
-      title="Finance"
+      title="Expenses"
       subtitle="Ask for money before you buy, then get paid back with your receipt."
       actions={<>{manager ? <Link className="os-btn os-btn-ghost" href="/os/finance/budget">Budgets</Link> : null}{askFor}</>}
     >
