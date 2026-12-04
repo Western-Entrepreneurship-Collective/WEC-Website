@@ -28,13 +28,19 @@ export default async function AdminPermissions() {
             <thead><tr><th scope="col">Permission</th>{ROLES.map(r => <th key={r} scope="col">{r === "vp" ? "VP" : r[0].toUpperCase() + r.slice(1)}</th>)}</tr></thead>
             <tbody>
               {(permissions ?? []).map(p => (
+                p.key === FIXED ? (
+                  <tr key={p.key}>
+                    <td colSpan={ROLES.length + 1} data-testid="fixed-permission">
+                      <div className="os-matrix-fixed">
+                        {p.description}<small className="os-muted os-block">{p.key}</small>
+                        Held by {holders.length ? holders.join(", ") : "no one"}. <span className="os-muted">Set by a database migration, not from this screen.</span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
                 <tr key={p.key}>
                   <td>{p.description}<small className="os-muted os-block">{p.key}</small></td>
-                  {p.key === FIXED ? (
-                    <td colSpan={ROLES.length} data-testid="fixed-permission">
-                      Held by {holders.length ? holders.join(", ") : "no one"}. <span className="os-muted">Set by a database migration, not from this screen.</span>
-                    </td>
-                  ) : ROLES.map(r => (
+                  {ROLES.map(r => (
                     <td key={r}>
                       <ActionForm action={togglePermission}>
                         <Hidden name="permission" value={p.key} /><Hidden name="org_role" value={r} /><Hidden name="granted" value={has(p.key, r) ? "false" : "true"} />
@@ -43,6 +49,7 @@ export default async function AdminPermissions() {
                     </td>
                   ))}
                 </tr>
+                )
               ))}
             </tbody>
           </table>

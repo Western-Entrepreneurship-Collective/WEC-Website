@@ -71,6 +71,17 @@ for (const width of WIDTHS) {
       await check(page, "event finance", "#finance");
     });
 
+    test("the admin Permissions screen", async ({ page }) => {
+      await signIn(page, PEOPLE.admin);
+      await page.goto("/os/admin/permissions");
+      const row = page.getByTestId("fixed-permission");
+      await row.scrollIntoViewIfNeeded();
+      await expect(row).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, "permissions scrolls sideways").toBeLessThanOrEqual(1);
+    });
+
     test("the requester's screens", async ({ page }) => {
       await signIn(page, PEOPLE.vpEvents);
       await page.goto("/os/finance");
