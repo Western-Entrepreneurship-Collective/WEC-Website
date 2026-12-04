@@ -523,6 +523,7 @@ declare
 begin
   perform private.require_active();
   perform private.require_perm('finance.manage');
+  if private.can_read_event(p_event) is not true then perform private.not_found(); end if;
   select * into ev from os.events where id = p_event for share;
   if not found then perform private.not_found(); end if;
   if ev.status = 'archived' then
@@ -587,7 +588,7 @@ begin
     select e.id, e.name, e.starts_at, e.status, n.budget, n.estimated_budget, n.pending, n.approved, n.spent, n.paid_back, n.remaining
     from os.events e
     cross join lateral private.event_finance_numbers(e.id) n
-    where e.academic_year_id = coalesce(p_year, private.current_year())
+    where e.academic_year_id = coalesce(p_year, private.current_year()) and private.can_read_event(e.id)
     order by e.starts_at, e.name;
 end $$;
 grant execute on function api.finance_overview(uuid) to authenticated;

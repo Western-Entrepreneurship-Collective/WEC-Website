@@ -2,7 +2,7 @@
 -- person sees, the numbers per event, and what the audit log keeps (never an amount).
 begin;
 \ir helpers.psql
-select plan(166);
+select plan(168);
 
 -- The version of a request a page would hold, for the optimistic-concurrency check.
 create function tests.ver(k text) returns timestamptz language sql stable security definer set search_path = '' as $$
@@ -214,6 +214,8 @@ select is((select row(budget, pending, approved, spent, paid_back, remaining)::t
   '(1000.00,55.50,120.00,97.25,85.25,882.75)', 'The overview shows the same');
 select is((select count(*)::int from api.finance_overview(gen_random_uuid())), 0, 'The overview takes a year');
 select is((select count(*)::int from api.finance_overview() where event_id = 'e0000000-0000-0000-0000-0000000000f1'), 1, 'and lists every event of it');
+select is((select count(*)::int from api.finance_overview() where event_id = current_setting('t.draft')::uuid), 0, 'but not a draft event by someone else, which the VP Finance can''t read');
+select throws_ok($$select api.set_event_budget(current_setting('t.draft')::uuid, 100, '')$$, 'P0404', null, 'and setting its budget is not found');
 
 -- ─── Who sees what ──────────────────────────────────────────────────────────
 reset role;
@@ -291,10 +293,10 @@ select is((select status from os.expense_requests where id = current_setting('t.
 select tests.login(:'adm');
 select is((select count(*)::int from os.permission_grants where permission_key = 'finance.manage'), 1, 'One grant of the finance permission exists, for the VP Finance seat');
 select throws_ok($$select api.set_permission_grant('finance.manage', null, null, null, 'a0000000-0000-0000-0000-000000000004', true)$$, 'P0403', 'The finance permission is set by a database migration, not from this screen', 'A system administrator can''t grant it to a person');
-select throws_ok($$select api.set_permission_grant('finance.manage', null, (select id from os.positions where title = 'VP Events'), null, null, true)$$, 'P0403', null, 'or to another position');
-select throws_ok($$select api.set_permission_grant('finance.manage', 'director', null, null, null, true)$$, 'P0403', null, 'or to a role');
-select throws_ok($$select api.set_permission_grant('finance.manage', null, null, tests.dept('content'), null, true)$$, 'P0403', null, 'or to a department');
-select throws_ok($$select api.set_permission_grant('finance.manage', null, (select position_id from os.permission_grants where permission_key = 'finance.manage'), null, null, false)$$, 'P0403', null, 'and can''t take it from the VP Finance');
+select throws_ok($$select api.set_permission_grant('finance.manage', null, (select id from os.positions where title = 'VP Events'), null, null, true)$$, 'P0403', 'The finance permission is set by a database migration, not from this screen', 'or to another position');
+select throws_ok($$select api.set_permission_grant('finance.manage', 'director', null, null, null, true)$$, 'P0403', 'The finance permission is set by a database migration, not from this screen', 'or to a role');
+select throws_ok($$select api.set_permission_grant('finance.manage', null, null, tests.dept('content'), null, true)$$, 'P0403', 'The finance permission is set by a database migration, not from this screen', 'or to a department');
+select throws_ok($$select api.set_permission_grant('finance.manage', null, (select position_id from os.permission_grants where permission_key = 'finance.manage'), null, null, false)$$, 'P0403', 'The finance permission is set by a database migration, not from this screen', 'and can''t take it from the VP Finance');
 select is((select count(*)::int from os.permission_grants where permission_key = 'finance.manage' and position_id = (select id from os.positions where title = 'VP Finance')), 1, 'which leaves the VP Finance''s grant in place');
 select lives_ok($$select api.set_permission_grant('overview.view', null, null, null, 'a0000000-0000-0000-0000-000000000004', true)$$, 'Other permissions are granted as before');
 select is((select count(*)::int from os.permission_grants where permission_key = 'overview.view' and executive_id = :'dirco'::uuid), 1, 'and the grant exists');
