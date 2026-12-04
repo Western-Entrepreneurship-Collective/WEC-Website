@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/os/ActionForm";
 import { Field, Hidden, Meter, Panel, Pill, Person, Section, Status } from "@/components/os/ui";
-import { archiveEvent, decideEvent, rescheduleEvent, setEventStatus, submitEvent } from "@/lib/os/actions/work";
+import { archiveEvent, decideEvent, rescheduleEvent, setEventStatus, setRegistrationLink, submitEvent } from "@/lib/os/actions/work";
 import { can, getDirectory, nameLookup, requireMe } from "@/lib/os/dal";
 import { daysUntil, decisionLabel, formatDateTime, shortDue, toLocalInput } from "@/lib/os/format";
 import { createClient, rpc } from "@/lib/os/supabase";
@@ -191,6 +191,17 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
                 {event.status === "approved" ? <ActionForm action={setEventStatus}><Hidden name="id" value={id} /><Hidden name="status" value="in_progress" /><SubmitButton variant="ghost">Mark in progress</SubmitButton></ActionForm> : null}
                 {live ? <ActionForm action={setEventStatus} confirm="Mark this event as completed?"><Hidden name="id" value={id} /><Hidden name="status" value="completed" /><SubmitButton variant="ghost">Mark completed</SubmitButton></ActionForm> : null}
               </div>
+            </Panel>
+          ) : null}
+          {!["rejected", "archived", "completed"].includes(event.status) && (can(me, "event.edit") || event.submitted_by === me.id) ? (
+            <Panel title="Registration link">
+              <ActionForm action={setRegistrationLink} className="os-stack">
+                <Hidden name="id" value={id} />
+                <Field label="Public sign-up link" hint="Shows on joinwec.ca/links once the event is approved and it is the next one. Leave empty to remove.">
+                  <input name="registration_url" type="url" inputMode="url" placeholder="https://" pattern="https://.*" maxLength={500} defaultValue={event.registration_url ?? ""} />
+                </Field>
+                <div><SubmitButton variant="ghost">Save link</SubmitButton></div>
+              </ActionForm>
             </Panel>
           ) : null}
           {["completed", "rejected"].includes(event.status) && can(me, "event.archive") ? (
