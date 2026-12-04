@@ -51,6 +51,9 @@ export const decideEvent = async (_: ActionResult, fd: FormData) =>
 export const rescheduleEvent = async (_: ActionResult, fd: FormData) =>
   run(() => rpc("reschedule_event", { p_event: uuid(fd, "id"), p_starts_at: dateTime(fd, "starts_at", { required: true, label: "Date" }), p_ends_at: dateTime(fd, "ends_at"), p_expected: optional(fd, "expected") }), "Rescheduled. Template dates moved with it.");
 export const setEventStatus = async (_: ActionResult, fd: FormData) => run(() => rpc("set_event_status", { p_event: uuid(fd, "id"), p_status: text(fd, "status", { max: 20 }) }));
+export const setRegistrationLink = async (_: ActionResult, fd: FormData) =>
+  run(() => rpc("set_event_registration_link", { p_event: uuid(fd, "id"), p_url: optional(fd, "registration_url", 500) ?? "" }),
+    "Saved. It shows on joinwec.ca/links when this is the next event.");
 export const archiveEvent = async (_: ActionResult, fd: FormData) => run(() => rpc("archive_event", { p_event: uuid(fd, "id") }), "Archived.");
 
 const projectFields = (fd: FormData) => ({
