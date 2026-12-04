@@ -12,6 +12,7 @@ let event = "";
 let waiting = "";
 let review = "";
 let preparing = "";
+let huge = "";
 
 async function check(page: Page, label: string, scope = "main") {
   await page.waitForLoadState("networkidle");
@@ -39,6 +40,7 @@ test.beforeAll(async () => {
   await seedRequest(event, PEOPLE.vpEvents, "Name tags", 40, "reimbursement_approved");
   await seedRequest(event, PEOPLE.vpEvents, "Table covers", 60, "reimbursed");
   preparing = await seedRequest(event, PEOPLE.vpEvents, "Printed programs", 75, "approved");
+  huge = await seedRequest(event, PEOPLE.vpEvents, "Gala hall booking", 12345678.9, "reimbursement_submitted", { approved: 12345678.9, actual: 12345678.9 });
 });
 
 test.afterAll(async () => {
@@ -82,6 +84,20 @@ for (const width of WIDTHS) {
       await check(page, "ask to be paid back");
       await page.goto(`/os/events/${event}`);
       await check(page, "event finance", "#finance");
+    });
+
+    test("an eight-digit amount does not push the screens sideways", async ({ page }) => {
+      await signIn(page, PEOPLE.vpFinance);
+      await page.goto("/os/finance");
+      await expect(page.getByText("$12,345,678.90").first()).toBeVisible();
+      await check(page, "finance list with a huge amount");
+      await page.goto(`/os/finance/${huge}`);
+      await expect(page.getByText("$12,345,678.90").first()).toBeVisible();
+      await check(page, "request with a huge amount");
+      await page.goto("/os/finance/budget");
+      await check(page, "budget with a huge amount");
+      await page.goto(`/os/events/${event}`);
+      await check(page, "event finance with a huge amount", "#finance");
     });
 
     test("the confirm dialog fits", async ({ page }) => {

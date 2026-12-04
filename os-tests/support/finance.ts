@@ -44,3 +44,8 @@ export async function archiveFinanceEvent(event: string) {
   await dbQuery(`update os.projects set archived_at = now() where event_id = '${event}';
     update os.events set status = 'archived', archived_at = now() where id = '${event}';`);
 }
+
+/** Marks a request whose reimbursement was sent as turned down, as the VP Finance's decision would. */
+export async function rejectReimbursement(request: string) {
+  await dbQuery(`update os.expense_requests set status = 'reimbursement_rejected', reimbursement_decided_by = ${exec("vp.finance@wec.test")}, reimbursement_decided_at = now() where id = '${request}'`);
+}

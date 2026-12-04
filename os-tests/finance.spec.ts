@@ -1,7 +1,7 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { PEOPLE, signIn } from "./support/helpers";
-import { archiveFinanceEvent, seedFinanceEvent } from "./support/finance";
+import { archiveFinanceEvent, rejectReimbursement, seedFinanceEvent, seedRequest } from "./support/finance";
 
 test.describe.configure({ mode: "serial" });
 
@@ -101,6 +101,7 @@ test("the VP Finance approves, rejects, and sets the budget", async ({ page }) =
   await open(page, snacks);
   await page.getByRole("button", { name: "Reject request" }).click();
   await expect(page.locator(".os-form-error")).toContainText("Say why");
+  await page.getByLabel("Amount to approve").fill("");
   await page.getByLabel("Note").fill("Food is covered by the venue.");
   await page.getByRole("button", { name: "Reject request" }).click();
   await expect(page.locator(".os-pill")).toHaveText("Rejected");
@@ -244,4 +245,25 @@ test("a system administrator sees no expense data", async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: "Nothing here" }), path).toBeVisible();
   }
+});
+
+test("a request whose reimbursement was rejected shows the amount as claimed", async ({ page }) => {
+  const turnedDown = await seedRequest(event, PEOPLE.vpEvents, "Turned down speaker gift", 150, "reimbursement_submitted", { approved: 150, actual: 163.25 });
+  await rejectReimbursement(turnedDown);
+  await signIn(page, PEOPLE.vpEvents);
+  await page.goto("/os/finance");
+  const card = page.locator(".os-fin-row", { hasText: "Turned down speaker gift" });
+  await expect(card.locator(".os-fin-amount")).toHaveText(/Claimed\s*\$163\.25/);
+});
+
+test("the permissions screen shows the finance permission without controls", async ({ page }) => {
+  await signIn(page, PEOPLE.admin);
+  await page.goto("/os/admin/permissions");
+  const row = page.getByRole("row").filter({ hasText: "finance.manage" });
+  await expect(row).toContainText("Set by a database migration, not from this screen");
+  await expect(row).toContainText("VP Finance");
+  await expect(row.getByRole("button")).toHaveCount(0);
+  await expect(row.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByLabel("Permission").locator('option[value="finance.manage"]')).toHaveCount(0);
+  await expect(page.getByLabel("Permission").locator('option[value="overview.view"]')).toHaveCount(1);
 });
