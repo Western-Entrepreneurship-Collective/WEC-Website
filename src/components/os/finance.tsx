@@ -15,7 +15,8 @@ const money = (v: number | null) => formatMoney(v);
 /** The one number that says where a request stands, with the words for it. */
 export function amountOf(r: Pick<RequestRow, "status" | "estimated_amount" | "approved_amount" | "actual_amount">) {
   if (r.status === "reimbursed") return { name: "Paid back", value: r.actual_amount };
-  if (r.actual_amount != null && r.status !== "reimbursement_rejected") return { name: "Spent", value: r.actual_amount };
+  if (r.status === "reimbursement_rejected") return { name: "Claimed", value: r.actual_amount ?? r.estimated_amount };
+  if (r.actual_amount != null) return { name: "Spent", value: r.actual_amount };
   if (r.approved_amount != null && !["rejected", "withdrawn"].includes(r.status)) return { name: "Approved", value: r.approved_amount };
   return { name: "Estimate", value: r.estimated_amount };
 }
