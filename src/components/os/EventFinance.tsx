@@ -30,7 +30,7 @@ export async function EventFinance({ me, eventId }: { me: Me; eventId: string })
       {numbers ? <FinanceNumbers numbers={numbers} /> : null}
       <RequestList
         rows={rows} eventName={() => ""} personName={personName} showEvent={false}
-        empty={numbers ? "Nobody has asked for money for this event yet." : "You have not asked for money for this event yet."}
+        empty={numbers ? "Nobody has asked for money for this event yet. Requests from the event team show up here." : "You have not asked for money for this event yet. Use Request an expense before you buy something for it."}
       />
       {numbers && can(me, "finance.manage") ? (
         <ActionForm keepOnError action={setEventBudget} className="os-fin-budget-form os-panel">

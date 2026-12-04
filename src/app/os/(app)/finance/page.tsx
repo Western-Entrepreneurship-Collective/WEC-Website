@@ -49,19 +49,19 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
       {manager ? (
         <>
           <Section title={`Waiting for approval (${toApprove.length})`}>
-            <RequestList rows={toApprove} eventName={eventName} personName={personName} empty="Nothing is waiting for your approval." />
+            <RequestList rows={toApprove} eventName={eventName} personName={personName} empty="Nothing is waiting for your approval. New expense requests from event teams show up here." />
           </Section>
           <Section title={`Reimbursements to review (${toReview.length})`}>
-            <RequestList rows={toReview} eventName={eventName} personName={personName} empty="No reimbursements are waiting for your review." />
+            <RequestList rows={toReview} eventName={eventName} personName={personName} empty="No reimbursements are waiting for your review. They show up here once someone buys an approved item and sends the receipt." />
           </Section>
           <Section title={`To pay back (${toPay.length})`}>
-            <RequestList rows={toPay} eventName={eventName} personName={personName} empty="Nobody is waiting to be paid back." />
+            <RequestList rows={toPay} eventName={eventName} personName={personName} empty="Nobody is waiting to be paid back. Approved reimbursements show up here, ready for you to mark as paid." />
           </Section>
           <Section title="All requests">
             <nav className="os-overview-filter" aria-label="Filter requests">
               {FILTERS.map(f => <Link key={f.key} href={f.key === "all" ? "/os/finance" : `/os/finance?show=${f.key}`} aria-current={f.key === filter.key ? "page" : undefined}>{f.label}</Link>)}
             </nav>
-            <RequestList rows={all.filter(r => filter.match(r.status))} eventName={eventName} personName={personName} empty="No requests match." />
+            <RequestList rows={all.filter(r => filter.match(r.status))} eventName={eventName} personName={personName} empty="No requests match this filter. Choose All to see every request." />
           </Section>
         </>
       ) : (

@@ -132,7 +132,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
                       </li>
                     ))}
                   </ul>
-                ) : <p className="os-muted">No receipt added yet.</p>}
+                ) : <p className="os-muted">No receipt added yet. Add a photo or PDF of it below, or say why you don&apos;t have one in the form under it.</p>}
                 <Upload type="expense" entity={id} label="Add a receipt" multiple />
               </Panel>
               <Panel title={r.status === "approved" ? "Ask to be paid back" : "Send it again"}>
@@ -144,7 +144,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
                   </Field>
                   <Field label="Purchase date"><input name="purchased_on" type="date" max={today} defaultValue={r.purchased_on ?? today} required /></Field>
                   <Field label="If you don't have a receipt, say why"><textarea name="no_receipt_reason" rows={2} maxLength={1000} defaultValue={r.receipt_missing_reason ?? ""} /></Field>
-                  <div><SubmitButton>{r.status === "approved" ? "Send for reimbursement" : "Send again"}</SubmitButton></div>
+                  <div><SubmitButton>{r.status === "approved" ? "Send for reimbursement" : "Send reimbursement again"}</SubmitButton></div>
                 </ActionForm>
               </Panel>
             </>

@@ -40,7 +40,7 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
           {list.map(y => <Link key={y.id} href={`/os/finance/budget?year=${y.id}`} aria-current={y.id === picked?.id ? "page" : undefined}>{y.label}</Link>)}
         </nav>
       ) : null}
-      {rows.length === 0 ? <Empty>No events in {picked?.label ?? "this school year"} yet.</Empty> : (
+      {rows.length === 0 ? <Empty>No events in {picked?.label ?? "this school year"} yet. Each event appears here once it is created, and you set its budget from the event page.</Empty> : (
         <>
           <Section title={`All events${picked ? `, ${picked.label}` : ""}`}>
             <section className="os-panel os-fin-event" aria-label="Totals">
