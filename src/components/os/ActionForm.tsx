@@ -6,9 +6,9 @@ import type { ActionResult } from "@/lib/os/types";
 
 type Action = (state: ActionResult, formData: FormData) => Promise<ActionResult>;
 
-export function SubmitButton({ children, variant = "primary", name, value }: { children: React.ReactNode; variant?: "primary" | "ghost" | "danger"; name?: string; value?: string }) {
+export function SubmitButton({ children, variant = "primary", name, value, skipValidation }: { children: React.ReactNode; variant?: "primary" | "ghost" | "danger"; name?: string; value?: string; skipValidation?: boolean }) {
   const { pending } = useFormStatus();
-  return <button type="submit" className={`os-btn os-btn-${variant}`} disabled={pending} name={name} value={value}>{children}</button>;
+  return <button type="submit" className={`os-btn os-btn-${variant}`} disabled={pending} name={name} value={value} formNoValidate={skipValidation}>{children}</button>;
 }
 
 /** Every write in WEC OS: error shown in place, native dialog for anything destructive. */

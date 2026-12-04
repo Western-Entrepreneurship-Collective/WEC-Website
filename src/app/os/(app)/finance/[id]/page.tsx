@@ -78,7 +78,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
                 <Field label="Note" hint="Optional when you approve. Required when you reject."><textarea name="note" rows={2} maxLength={2000} /></Field>
                 <div className="os-row os-wrap">
                   <SubmitButton name="decision" value="approved">Approve request</SubmitButton>
-                  <SubmitButton name="decision" value="rejected" variant="danger">Reject request</SubmitButton>
+                  <SubmitButton name="decision" value="rejected" variant="danger" skipValidation>Reject request</SubmitButton>
                 </div>
               </ActionForm>
             </Panel>
