@@ -55,13 +55,28 @@ test("people on an event ask for money, and a non-lead sees only their own", asy
   await expect(section.getByText("Budget", { exact: true })).toHaveCount(0);
   await expect(section.getByRole("link", { name: "Request an expense" })).toBeVisible();
 
-  // The event's lead sees all three on the event, with its numbers.
+  // The event's lead, who is not the VP Finance, is treated the same: their own two, no one else's, no numbers.
   await signIn(page, PEOPLE.vpEvents);
+  await page.goto(`/os/events/${event}`);
+  await expect(section.getByRole("link", { name: "Banners" })).toBeVisible();
+  await expect(section.getByRole("link", { name: "Posters" })).toBeVisible();
+  await expect(section.getByRole("link", { name: "Snacks" })).toHaveCount(0);
+  await expect(section.getByRole("link", { name: "Request an expense" })).toBeVisible();
+  await expect(section.locator(".os-fin-tiles")).toHaveCount(0);
+  await expect(section.getByText("No budget set")).toHaveCount(0);
+  await expect(section.getByRole("button", { name: "Save budget" })).toHaveCount(0);
+  await open(page, snacks);
+  await expect(page.getByRole("heading", { name: "Nothing here" })).toBeVisible();
+  await page.goto("/os/finance");
+  await expect(page.getByRole("link", { name: "Snacks" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Banners" })).toBeVisible();
+
+  // The VP Finance sees all three, with the numbers.
+  await signIn(page, PEOPLE.vpFinance);
   await page.goto(`/os/events/${event}`);
   await expect(section.getByRole("link", { name: "Snacks" })).toBeVisible();
   await expect(section.getByRole("link", { name: "Banners" })).toBeVisible();
   await expect(section.getByText("No budget set")).toBeVisible();
-  await expect(section.getByRole("button", { name: "Save budget" })).toHaveCount(0);
 });
 
 test("someone off the event finds nothing: not the request, not the section", async ({ page }) => {
@@ -205,21 +220,19 @@ test("the budget page adds up what happened, for the VP Finance only", async ({ 
   await page.goto("/os/finance/budget");
   await expect(page.getByRole("heading", { name: "Nothing here" })).toBeVisible();
   await page.goto(`/os/events/${event}`);
-  await expect(page.locator("#finance .os-fin-tiles")).toContainText("$341.50");
+  await expect(page.locator("#finance .os-fin-tiles")).toHaveCount(0);
+  await expect(page.locator("#finance")).not.toContainText("$341.50");
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Expenses" })).toBeVisible();
 });
 
-test("an event lead who did not ask sees the request, with no way to act on it", async ({ page }) => {
+test("an event lead who did not ask cannot open the request", async ({ page }) => {
   await signIn(page, PEOPLE.dirContent);
   const tape = await ask(page, "Tape", "20.00");
 
   await signIn(page, PEOPLE.vpEvents);
   await open(page, tape);
-  await expect(page.getByRole("heading", { name: "Tape" })).toBeVisible();
-  await expect(page.getByText("$20.00").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: /Approve|Reject|Withdraw|Save|Send|Remove/ })).toHaveCount(0);
-  await expect(page.locator('input[type="file"]')).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /Edit/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Nothing here" })).toBeVisible();
+  await expect(page.getByText("Tape")).toHaveCount(0);
 });
 
 test("a receipt link is a 404 for anyone who cannot see the request", async ({ page }) => {

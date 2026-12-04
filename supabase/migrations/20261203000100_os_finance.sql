@@ -1,7 +1,7 @@
 -- Finance: expense requests for events, the reimbursement that follows, and a budget per
 -- event. One row per request, one status for where it stands, and a history of every step.
--- Only the VP Finance decides; a requester sees their own requests, an event's leads see
--- the whole event, and nobody else sees any of it. Not even the audit log carries amounts.
+-- Only the VP Finance decides; a requester sees their own requests, the VP Finance (finance.manage)
+-- sees everything, and nobody else sees any of it. Not even the audit log carries amounts.
 
 -- ─── The permission ─────────────────────────────────────────────────────────
 insert into os.permissions (key, action, description) values
@@ -120,29 +120,21 @@ language sql stable security definer set search_path = '' as $$
   )
 $$;
 
--- Who sees an event's budget and every request on it: the VP Finance and the event's leads.
-create function private.can_see_event_finance(p_event uuid) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select coalesce(private.is_active_exec(), false) and (
-    coalesce(private.has_perm('finance.manage'), false)
-    or exists (select 1 from os.event_leads l where l.event_id = p_event and l.executive_id = auth.uid())
-  )
-$$;
-
--- A request is read by whoever made it, and by whoever sees its event's finance.
+-- A request is read by whoever made it, and by the VP Finance (finance.manage). Event
+-- leads see only their own requests, like anyone else.
 create function private.can_read_expense(p_id uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select coalesce(private.is_active_exec(), false) and exists (
     select 1 from os.expense_requests r
-    where r.id = p_id and (r.requester_id = auth.uid() or private.can_see_event_finance(r.event_id))
+    where r.id = p_id and (r.requester_id = auth.uid() or coalesce(private.has_perm('finance.manage'), false))
   )
 $$;
 
 -- Helpers a policy calls run as the querying role, so they need EXECUTE. They answer
 -- only about the caller.
-grant execute on function private.can_see_event_finance(uuid), private.can_read_expense(uuid) to authenticated;
+grant execute on function private.can_read_expense(uuid) to authenticated;
 
-create policy read_budget on os.event_budgets for select to authenticated using (private.can_see_event_finance(event_id));
+create policy read_budget on os.event_budgets for select to authenticated using (coalesce(private.is_active_exec(), false) and coalesce(private.has_perm('finance.manage'), false));
 create policy read_expense on os.expense_requests for select to authenticated using (private.can_read_expense(id));
 create policy read_expense on os.expense_history for select to authenticated using (private.can_read_expense(request_id));
 
@@ -571,7 +563,7 @@ returns table (budget numeric, estimated_budget numeric, pending numeric, approv
 language plpgsql stable security definer set search_path = '' as $$
 begin
   perform private.require_active();
-  if private.can_see_event_finance(p_event) is not true then perform private.not_found(); end if;
+  perform private.require_perm('finance.manage');
   return query select n.budget, n.estimated_budget, n.pending, n.approved, n.spent, n.paid_back, n.remaining
     from private.event_finance_numbers(p_event) n;
 end $$;

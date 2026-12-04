@@ -2,7 +2,7 @@
 -- person sees, the numbers per event, and what the audit log keeps (never an amount).
 begin;
 \ir helpers.psql
-select plan(168);
+select plan(170);
 
 -- The version of a request a page would hold, for the optimistic-concurrency check.
 create function tests.ver(k text) returns timestamptz language sql stable security definer set search_path = '' as $$
@@ -61,7 +61,7 @@ select tests.login(:'dirco');
 select throws_ok($$select api.save_expense_request(current_setting('t.r2')::uuid, null, 'Banner', 'Stage banner', 55.50, now() - interval '1 hour')$$, 'P0409', null, 'An edit from a stale page is refused');
 select lives_ok($$select api.save_expense_request(current_setting('t.r2')::uuid, null, 'Banner', 'Stage banner, bigger', 55.50, tests.ver('t.r2'))$$, 'The requester edits while it waits');
 select tests.login(:'vpev');
-select throws_ok($$select api.save_expense_request(current_setting('t.r2')::uuid, null, 'Banner', '', 1.00)$$, 'P0403', null, 'An event lead can read but not edit someone else''s request');
+select throws_ok($$select api.save_expense_request(current_setting('t.r2')::uuid, null, 'Banner', '', 1.00)$$, 'P0404', null, 'An event lead who isn''t VP Finance can''t read, so can''t edit, someone else''s request');
 select tests.login(:'vpfi');
 select throws_ok($$select api.save_expense_request(current_setting('t.r2')::uuid, null, 'Banner', '', 1.00)$$, 'P0403', null, 'and neither can the VP Finance, who can read it');
 
@@ -106,7 +106,7 @@ select throws_ok($$select api.withdraw_expense_request(current_setting('t.r4')::
 select tests.login(:'dirco');
 select throws_ok($$select api.withdraw_expense_request(current_setting('t.r5')::uuid)$$, 'P0404', null, 'Nobody else can withdraw yours, or even see it');
 select tests.login(:'vpev');
-select throws_ok($$select api.submit_reimbursement(current_setting('t.r2')::uuid, 55.50, (now() at time zone 'America/Toronto')::date, 'No receipt')$$, 'P0403', null, 'A reimbursement for someone else''s request is refused');
+select throws_ok($$select api.submit_reimbursement(current_setting('t.r2')::uuid, 55.50, (now() at time zone 'America/Toronto')::date, 'No receipt')$$, 'P0404', null, 'A reimbursement for someone else''s request is refused, even for an event lead');
 select tests.login(:'dirco');
 select throws_ok($$select api.submit_reimbursement(current_setting('t.r2')::uuid, 55.50, (now() at time zone 'America/Toronto')::date, 'No receipt')$$, 'P0409', null, 'and one for a request nobody has approved');
 select tests.login(:'vpfi');
@@ -128,7 +128,7 @@ select tests.login(:'dirco');
 select throws_ok($$select * from api.prepare_attachment('expense', current_setting('t.r1')::uuid, 'receipt.pdf', 'application/pdf', 1000)$$, 'P0404', null, 'Someone who can''t read it gets nothing');
 select tests.login(:'vpev');
 select throws_ok($$select * from api.prepare_attachment('invoice', current_setting('t.r1')::uuid, 'receipt.pdf', 'application/pdf', 1000)$$, 'P0404', null, 'An unknown kind of record takes no files');
-select throws_ok($$select * from api.prepare_attachment('expense', current_setting('t.r2')::uuid, 'receipt.pdf', 'application/pdf', 1000)$$, 'P0403', null, 'nor does a request that isn''t yours, even for an event lead');
+select throws_ok($$select * from api.prepare_attachment('expense', current_setting('t.r2')::uuid, 'receipt.pdf', 'application/pdf', 1000)$$, 'P0404', null, 'nor does a request that isn''t yours, even for an event lead');
 select throws_ok($$select * from api.prepare_attachment('expense', current_setting('t.r7')::uuid, 'receipt.exe', 'application/x-msdownload', 1000)$$, 'P0422', null, 'The file type rules still apply');
 select lives_ok($$select set_config('t.a7', (select attachment_id::text from api.prepare_attachment('expense', current_setting('t.r7')::uuid, 'unsent.pdf', 'application/pdf', 1000)), true)$$, 'A receipt can be prepared and never uploaded');
 select throws_ok($$select api.submit_reimbursement(current_setting('t.r7')::uuid, 20.00, (now() at time zone 'America/Toronto')::date, null)$$, 'P0422', 'Add the receipt, or say why there isn''t one.', 'but a receipt that was never confirmed doesn''t count, so no reason is still refused');
@@ -230,15 +230,17 @@ select is((select count(*)::int from os.expense_requests), 1, 'A requester who i
 select is((select count(*)::int from os.expense_history), 2, 'and its history');
 select is((select count(*)::int from os.attachments where entity_type = 'expense'), 1, 'and its receipts');
 select is((select count(*)::int from os.event_budgets), 0, 'but not the budget');
-select throws_ok($$select * from api.event_finance(current_setting('t.e')::uuid)$$, 'P0404', null, 'or the event''s numbers');
+select throws_ok($$select * from api.event_finance(current_setting('t.e')::uuid)$$, 'P0403', null, 'or the event''s numbers');
 
 select tests.login(:'vpev');
-select is((select count(*)::int from os.expense_requests where event_id = current_setting('t.e')::uuid), 8, 'An event lead sees every request on the event');
-select is((select count(*)::int from os.expense_history), 25, 'and its whole history, 25 rows across the event''s requests');
-select is((select count(*)::int from os.attachments where entity_type = 'expense'), 2, 'and its receipts');
-select is((select count(*)::int from os.event_budgets), 1, 'and the budget');
-select is((select count(*)::int from api.event_finance(current_setting('t.e')::uuid)), 1, 'and the numbers');
-select is((select count(*)::int from api.attachment_path('f0000000-0000-0000-0000-0000000000f1')), 1, 'and can open a receipt');
+select is((select count(*)::int from os.expense_requests where requester_id <> :'vpev'::uuid), 0, 'An event lead who isn''t VP Finance sees only the requests they made');
+select is((select count(*)::int from os.expense_requests where id = current_setting('t.r2')::uuid), 0, 'not another person''s');
+select is((select count(*)::int from os.expense_history h where not exists (select 1 from os.expense_requests r where r.id = h.request_id and r.requester_id = :'vpev'::uuid)), 0, 'or its history');
+select is((select count(*)::int from os.attachments a where a.entity_type = 'expense' and not exists (select 1 from os.expense_requests r where r.id = a.entity_id and r.requester_id = :'vpev'::uuid)), 0, 'or its receipts');
+select is((select count(*)::int from os.expense_requests where id = current_setting('t.r1')::uuid), 1, 'and still sees their own request');
+select is((select count(*)::int from os.event_budgets), 0, 'and not the budget');
+select throws_ok($$select * from api.event_finance(current_setting('t.e')::uuid)$$, 'P0403', null, 'or the event''s numbers');
+select is((select count(*)::int from api.attachment_path('f0000000-0000-0000-0000-0000000000f1')), 0, 'and can''t open someone else''s receipt');
 
 select tests.login(:'cdou');
 select is((select count(*)::int from os.expense_requests), 1, 'The person with the task sees only theirs');
@@ -256,14 +258,14 @@ select is((select count(*)::int from os.expense_history), 0, 'no history');
 select is((select count(*)::int from os.event_budgets), 0, 'no budgets');
 select is((select count(*)::int from os.attachments where entity_type = 'expense'), 0, 'no receipts');
 select is((select count(*)::int from api.attachment_path('f0000000-0000-0000-0000-0000000000f1')), 0, 'and can''t open one');
-select throws_ok($$select * from api.event_finance(current_setting('t.e')::uuid)$$, 'P0404', null, 'The numbers are refused');
+select throws_ok($$select * from api.event_finance(current_setting('t.e')::uuid)$$, 'P0403', null, 'The numbers are refused');
 select throws_ok($$select * from api.finance_overview()$$, 'P0403', null, 'and so is the overview');
 
 select tests.login(:'pres');
 select is((select count(*)::int from os.expense_requests), 0, 'The President, with no part in the event, sees no requests');
 select is((select count(*)::int from os.event_budgets), 0, 'no budgets');
 select is((select count(*)::int from os.expense_history) + (select count(*)::int from os.attachments where entity_type = 'expense'), 0, 'no history or receipts');
-select throws_ok($$select * from api.event_finance(current_setting('t.e')::uuid)$$, 'P0404', null, 'and no numbers');
+select throws_ok($$select * from api.event_finance(current_setting('t.e')::uuid)$$, 'P0403', null, 'and no numbers');
 
 select tests.login(:'adm');
 select is((select count(*)::int from os.expense_requests), 0, 'A system administrator sees no requests');

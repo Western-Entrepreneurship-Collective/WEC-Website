@@ -98,6 +98,9 @@ for (const width of WIDTHS) {
       await expect(page.getByText("Add a receipt")).toBeVisible();
       await check(page, "ask to be paid back");
       await page.goto(`/os/events/${event}`);
+      await expect(page.locator("#finance").getByRole("link", { name: "Request an expense" })).toBeVisible();
+      await expect(page.locator("#finance").getByText("Markers")).toHaveCount(0);
+      await expect(page.locator("#finance .os-fin-tiles")).toHaveCount(0);
       await check(page, "event finance", "#finance");
     });
 
