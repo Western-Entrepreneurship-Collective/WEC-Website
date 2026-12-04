@@ -13,6 +13,11 @@ let waiting = "";
 let review = "";
 let preparing = "";
 let huge = "";
+let paidOver = "";
+let overEvent = "";
+let overBudget = "";
+let noBudgetEvent = "";
+let noBudget = "";
 
 async function check(page: Page, label: string, scope = "main") {
   await page.waitForLoadState("networkidle");
@@ -41,10 +46,19 @@ test.beforeAll(async () => {
   await seedRequest(event, PEOPLE.vpEvents, "Table covers", 60, "reimbursed");
   preparing = await seedRequest(event, PEOPLE.vpEvents, "Printed programs", 75, "approved");
   huge = await seedRequest(event, PEOPLE.vpEvents, "Gala hall booking", 12345678.9, "reimbursement_submitted", { approved: 12345678.9, actual: 12345678.9 });
+  paidOver = await seedRequest(event, PEOPLE.vpEvents, "Folding tables", 100, "reimbursed", { approved: 100, actual: 130 });
+  overEvent = await seedFinanceEvent("Phone over budget night");
+  await setBudget(overEvent, 100);
+  await seedRequest(overEvent, PEOPLE.dirContent, "Venue deposit", 80, "approved");
+  overBudget = await seedRequest(overEvent, PEOPLE.vpEvents, "Sound equipment rental with a rather long name", 50, "requested");
+  noBudgetEvent = await seedFinanceEvent("Phone no budget night");
+  noBudget = await seedRequest(noBudgetEvent, PEOPLE.vpEvents, "Photo booth hire", 90, "requested");
 });
 
 test.afterAll(async () => {
   await archiveFinanceEvent(event);
+  await archiveFinanceEvent(overEvent);
+  await archiveFinanceEvent(noBudgetEvent);
 });
 
 for (const width of WIDTHS) {
@@ -66,7 +80,19 @@ for (const width of WIDTHS) {
       await page.goto(`/os/finance/${review}`);
       await expect(page.getByText("over what was approved")).toBeVisible();
       await expect(page.getByText("Bought before it was approved.")).toBeVisible();
+      await expect(page.getByText("Approving this pays back only the approved $200.00.")).toBeVisible();
+      await expect(page.locator(".os-fin-compare > div", { hasText: "Will be paid back" })).toContainText("$200.00");
       await check(page, "review a reimbursement");
+      await page.goto(`/os/finance/${paidOver}`);
+      await expect(page.locator(".os-dl div", { hasText: "Paid back" })).toContainText("$100.00");
+      await expect(page.locator(".os-dl div", { hasText: "Paid" }).first()).toContainText("$130.00");
+      await check(page, "a reimbursement paid over what was approved");
+      await page.goto(`/os/finance/${overBudget}`);
+      await expect(page.getByTestId("budget-warning")).toContainText("Approving $50.00 takes this event $30.00 over its budget of $100.00.");
+      await check(page, "approve a request that goes over budget");
+      await page.goto(`/os/finance/${noBudget}`);
+      await expect(page.getByTestId("budget-warning")).toContainText("This event has no budget set.");
+      await check(page, "approve a request for an event with no budget");
       await page.goto(`/os/events/${event}`);
       await check(page, "event finance", "#finance");
     });
@@ -97,6 +123,12 @@ for (const width of WIDTHS) {
       await page.goto(`/os/finance/${preparing}`);
       await expect(page.getByText("Add a receipt")).toBeVisible();
       await check(page, "ask to be paid back");
+      await page.getByLabel("What you paid").fill("99.00");
+      await expect(page.getByTestId("payback-line")).toHaveText("You paid $99.00 and $75.00 was approved, so you get back $75.00.");
+      await check(page, "ask to be paid back, over what was approved");
+      await page.goto(`/os/finance/${review}`);
+      await expect(page.getByTestId("payback-note")).toHaveText("You paid $235.75 and $200.00 was approved, so $200.00 is what you get back.");
+      await check(page, "a sent reimbursement paid over what was approved");
       await page.goto(`/os/events/${event}`);
       await expect(page.locator("#finance").getByRole("link", { name: "Request an expense" })).toBeVisible();
       await expect(page.locator("#finance").getByText("Markers")).toHaveCount(0);
