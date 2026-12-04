@@ -139,7 +139,7 @@ test("a reimbursement with no receipt needs a reason, can be sent back, and is p
   await open(page, banners);
   await expect(page.locator(".os-alert")).toContainText("Add the card slip photo.");
   await expect(page.getByLabel("What you paid")).toHaveValue("110.00");
-  await page.getByRole("button", { name: "Send again" }).click();
+  await page.getByRole("button", { name: "Send reimbursement again" }).click();
   await expect(page.locator(".os-pill")).toHaveText("Reimbursement sent");
 
   await signIn(page, PEOPLE.vpFinance);
