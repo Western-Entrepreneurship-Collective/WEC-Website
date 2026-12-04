@@ -10,6 +10,10 @@ let banners = "";
 let posters = "";
 let snacks = "";
 
+test.afterAll(async () => {
+  if (event) await archiveFinanceEvent(event);
+});
+
 const open = async (page: Page, id: string) => page.goto(`/os/finance/${id}`);
 const idOf = (page: Page) => page.url().split("/").pop()!;
 
@@ -202,5 +206,42 @@ test("the budget page adds up what happened, for the VP Finance only", async ({ 
   await page.goto(`/os/events/${event}`);
   await expect(page.locator("#finance .os-fin-tiles")).toContainText("$341.50");
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Expenses" })).toBeVisible();
-  await archiveFinanceEvent(event);
+});
+
+test("an event lead who did not ask sees the request, with no way to act on it", async ({ page }) => {
+  await signIn(page, PEOPLE.dirContent);
+  const tape = await ask(page, "Tape", "20.00");
+
+  await signIn(page, PEOPLE.vpEvents);
+  await open(page, tape);
+  await expect(page.getByRole("heading", { name: "Tape" })).toBeVisible();
+  await expect(page.getByText("$20.00").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Approve|Reject|Withdraw|Save|Send|Remove/ })).toHaveCount(0);
+  await expect(page.locator('input[type="file"]')).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Edit/ })).toHaveCount(0);
+});
+
+test("a receipt link is a 404 for anyone who cannot see the request", async ({ page }) => {
+  await signIn(page, PEOPLE.vpEvents);
+  await open(page, posters);
+  const href = await page.getByRole("link", { name: "receipt.txt" }).getAttribute("href");
+  expect(href).toMatch(/^\/os\/attachments\/[0-9a-f-]{36}$/);
+
+  expect((await page.request.get(href!, { maxRedirects: 0 })).status(), "the requester gets the file").toBe(302);
+  for (const who of [PEOPLE.vpOutreach, PEOPLE.dirContent]) {
+    await signIn(page, who);
+    const response = await page.request.get(href!, { maxRedirects: 0 });
+    expect(response.status(), who).toBe(404);
+  }
+});
+
+test("a system administrator sees no expense data", async ({ page }) => {
+  await signIn(page, PEOPLE.admin);
+  await page.goto("/os/finance");
+  await expect(page.getByRole("heading", { name: "Your expense requests" })).toBeVisible();
+  for (const item of ["Banners", "Posters", "Snacks", "Tape"]) await expect(page.getByText(item)).toHaveCount(0);
+  for (const path of [`/os/finance/${banners}`, "/os/finance/budget"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: "Nothing here" }), path).toBeVisible();
+  }
 });

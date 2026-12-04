@@ -55,13 +55,16 @@ test("the finance screens pass the same audit", async ({ page }) => {
   test.setTimeout(90000);
   const event = await seedFinanceEvent("Audit night");
   const request = await seedRequest(event, PEOPLE.vpEvents, "Audit banner", 90, "reimbursement_submitted", { actual: 95 });
-  await signIn(page, PEOPLE.vpFinance);
-  for (const path of ["/os/finance", "/os/finance/new", "/os/finance/budget", `/os/finance/${request}`, `/os/events/${event}`]) {
-    await page.goto(path);
-    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-    expect(results.violations.map(v => `${path} ${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow, path).toBeLessThanOrEqual(1);
+  try {
+    await signIn(page, PEOPLE.vpFinance);
+    for (const path of ["/os/finance", "/os/finance/new", "/os/finance/budget", `/os/finance/${request}`, `/os/events/${event}`]) {
+      await page.goto(path);
+      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+      expect(results.violations.map(v => `${path} ${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, path).toBeLessThanOrEqual(1);
+    }
+  } finally {
+    await archiveFinanceEvent(event);
   }
-  await archiveFinanceEvent(event);
 });
