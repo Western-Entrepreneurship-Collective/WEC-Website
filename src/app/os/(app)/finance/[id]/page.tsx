@@ -206,7 +206,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
               <div><dt>Estimate</dt><dd>{formatMoney(r.estimated_amount)}</dd></div>
               {r.approved_amount != null ? <div><dt>Approved</dt><dd>{formatMoney(r.approved_amount)}</dd></div> : null}
               {r.actual_amount != null ? <div><dt>Paid</dt><dd>{formatMoney(r.actual_amount)}</dd></div> : null}
-              {owed != null && !["reimbursement_rejected", "reimbursement_returned"].includes(r.status) ? <div><dt>{r.status === "reimbursed" ? "Paid back" : "To be paid back"}</dt><dd>{formatMoney(owed)}</dd></div> : null}
+              {owed != null && !["reimbursement_rejected", "reimbursement_returned"].includes(r.status) ? <div><dt>{r.status === "reimbursed" ? "Paid back" : r.status === "reimbursement_approved" ? "To be paid back" : "Paid back if approved"}</dt><dd>{formatMoney(owed)}</dd></div> : null}
               {r.purchased_on ? <div><dt>Bought on</dt><dd>{formatDate(r.purchased_on)}</dd></div> : null}
               <div><dt>Why</dt><dd>{r.reason || "Not given"}</dd></div>
             </dl>
