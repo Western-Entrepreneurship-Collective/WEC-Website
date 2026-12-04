@@ -22,7 +22,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const filter = FILTERS.find(f => f.key === show) ?? FILTERS[0];
   const supabase = await createClient();
   const [{ data }, myEvents, directory] = await Promise.all([
-    supabase.from("expense_requests").select("id, event_id, requester_id, item, status, estimated_amount, approved_amount, actual_amount, created_at, updated_at").order("created_at", { ascending: false }),
+    supabase.from("expense_requests").select("id, event_id, requester_id, item, status, estimated_amount, approved_amount, actual_amount, payback_amount, created_at, updated_at").order("created_at", { ascending: false }),
     rpc<{ id: string }[]>("my_expense_events"),
     getDirectory(),
   ]);

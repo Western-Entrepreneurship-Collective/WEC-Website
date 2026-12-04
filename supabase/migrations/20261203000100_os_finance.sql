@@ -51,6 +51,10 @@ create table os.expense_requests (
   decided_by uuid references os.executives (id) on delete set null,
   decided_at timestamptz,
   actual_amount numeric(10, 2) check (actual_amount > 0),
+  -- What the club pays back: what the person paid, but never more than was approved. The
+  -- one place this rule lives; every total and every screen reads this column.
+  payback_amount numeric(10, 2) generated always as (
+    case when actual_amount is null then null else least(actual_amount, approved_amount) end) stored,
   purchased_on date,
   receipt_missing_reason text check (receipt_missing_reason is null or length(trim(receipt_missing_reason)) between 1 and 1000),
   reimbursement_submitted_at timestamptz,
@@ -473,7 +477,7 @@ begin
   to_ := 'reimbursement_' || p_decision;
   update os.expense_requests set status = to_, reimbursement_decided_by = auth.uid(), reimbursement_decided_at = now()
   where id = p_id;
-  perform private.log_expense(p_id, to_, note_, r.actual_amount);
+  perform private.log_expense(p_id, to_, note_, case when p_decision = 'approved' then r.payback_amount else r.actual_amount end);
   perform private.audit('expense.' || to_, 'expense', p_id, jsonb_build_object('from', 'reimbursement_submitted', 'to', to_));
 end $$;
 grant execute on function api.decide_reimbursement(uuid, text, text, timestamptz) to authenticated;
@@ -500,7 +504,7 @@ begin
     raise exception 'Keep the note under 2,000 characters' using errcode = 'P0422';
   end if;
   update os.expense_requests set status = 'reimbursed', paid_by = auth.uid(), paid_at = now() where id = p_id;
-  perform private.log_expense(p_id, 'reimbursed', note_, r.actual_amount);
+  perform private.log_expense(p_id, 'reimbursed', note_, r.payback_amount);
   perform private.audit('expense.reimbursed', 'expense', p_id, jsonb_build_object('from', 'reimbursement_approved', 'to', 'reimbursed'));
 end $$;
 grant execute on function api.mark_reimbursed(uuid, text, timestamptz) to authenticated;
@@ -532,10 +536,15 @@ end $$;
 grant execute on function api.set_event_budget(uuid, numeric, text) to authenticated;
 
 -- ─── The numbers ────────────────────────────────────────────────────────────
--- Rejected, withdrawn and rejected-reimbursement requests count nowhere. The sums are
--- cumulative: "approved" still includes what was later spent. "Remaining" is the budget
--- less what is committed (the actual cost once known, the approved amount before that)
--- and ignores requests still waiting for a decision.
+-- Rejected, withdrawn and rejected-reimbursement requests count nowhere. The club never pays
+-- more than was approved, so once a purchase is sent in every money total uses the smaller of
+-- what was paid and what was approved (payback_amount); what a person paid above the
+-- approved amount is theirs and is not club spending.
+--   approved:  the approved amounts, cumulative (still includes what was later spent).
+--   spent:     the club's share of purchases sent in: payback_amount, cumulative (includes paid back).
+--   paid_back: payback_amount of requests marked paid back.
+--   remaining: the budget less what is committed (the approved amount until a purchase is sent
+--              in, payback_amount after), ignoring requests still waiting for a decision.
 create function private.event_finance_numbers(p_event uuid)
 returns table (budget numeric, estimated_budget numeric, pending numeric, approved numeric, spent numeric, paid_back numeric, remaining numeric)
 language sql stable security definer set search_path = '' as $$
@@ -548,10 +557,10 @@ language sql stable security definer set search_path = '' as $$
       coalesce(sum(r.estimated_amount) filter (where r.status = 'requested'), 0) as pending,
       coalesce(sum(r.approved_amount) filter (where r.status in ('approved', 'reimbursement_submitted',
         'reimbursement_returned', 'reimbursement_approved', 'reimbursed')), 0) as approved,
-      coalesce(sum(r.actual_amount) filter (where r.status in ('reimbursement_submitted', 'reimbursement_returned',
+      coalesce(sum(r.payback_amount) filter (where r.status in ('reimbursement_submitted', 'reimbursement_returned',
         'reimbursement_approved', 'reimbursed')), 0) as spent,
-      coalesce(sum(r.actual_amount) filter (where r.status = 'reimbursed'), 0) as paid_back,
-      coalesce(sum(case when r.status = 'approved' then r.approved_amount else r.actual_amount end) filter (where r.status in (
+      coalesce(sum(r.payback_amount) filter (where r.status = 'reimbursed'), 0) as paid_back,
+      coalesce(sum(case when r.status = 'approved' then r.approved_amount else r.payback_amount end) filter (where r.status in (
         'approved', 'reimbursement_submitted', 'reimbursement_returned', 'reimbursement_approved', 'reimbursed')), 0) as committed
     from os.expense_requests r where r.event_id = e.id
   ) x

@@ -2,7 +2,7 @@
 -- person sees, the numbers per event, and what the audit log keeps (never an amount).
 begin;
 \ir helpers.psql
-select plan(171);
+select plan(184);
 
 -- The version of a request a page would hold, for the optimistic-concurrency check.
 create function tests.ver(k text) returns timestamptz language sql stable security definer set search_path = '' as $$
@@ -209,9 +209,9 @@ select throws_ok($$select api.set_event_budget('e0000000-0000-0000-0000-00000000
 select lives_ok($$select api.set_event_budget(current_setting('t.e')::uuid, 1000.00, 'Venue is covered by the faculty')$$, 'The VP Finance sets the budget, replacing the old one');
 select is((select count(*)::int from os.event_budgets where event_id = current_setting('t.e')::uuid), 1, 'one per event');
 select is((select row(budget, estimated_budget, pending, approved, spent, paid_back, remaining)::text from api.event_finance(current_setting('t.e')::uuid)),
-  '(1000.00,750.50,55.50,120.00,97.25,85.25,882.75)', 'The event''s numbers add up: pending, approved (cumulative), spent, paid back, and remaining after what is committed');
+  '(1000.00,750.50,55.50,120.00,95.25,85.25,884.75)', 'The event''s numbers add up: pending, approved (cumulative), spent and paid back (never more than approved per request), and remaining after what is committed');
 select is((select row(budget, pending, approved, spent, paid_back, remaining)::text from api.finance_overview() where event_id = current_setting('t.e')::uuid),
-  '(1000.00,55.50,120.00,97.25,85.25,882.75)', 'The overview shows the same');
+  '(1000.00,55.50,120.00,95.25,85.25,884.75)', 'The overview shows the same');
 select is((select count(*)::int from api.finance_overview(gen_random_uuid())), 0, 'The overview takes a year');
 select is((select count(*)::int from api.finance_overview() where event_id = 'e0000000-0000-0000-0000-0000000000f1'), 1, 'and lists every event of it');
 select is((select count(*)::int from api.finance_overview() where event_id = current_setting('t.draft')::uuid), 0, 'but not a draft event by someone else, which the VP Finance can''t read');
@@ -305,6 +305,45 @@ select lives_ok($$select api.set_permission_grant('overview.view', null, null, n
 select is((select count(*)::int from os.permission_grants where permission_key = 'overview.view' and executive_id = :'dirco'::uuid), 1, 'and the grant exists');
 select lives_ok($$select api.set_permission_grant('overview.view', null, null, null, 'a0000000-0000-0000-0000-000000000004', false)$$, 'and taken away as before');
 select is((select count(*)::int from os.permission_grants where permission_key = 'overview.view' and executive_id = :'dirco'::uuid), 0, 'and it is gone');
+
+-- ─── Paying back never exceeds what was approved ────────────────────────────
+reset role;
+insert into os.events (id, name, tier, starts_at, status, academic_year_id) values
+  ('e0000000-0000-0000-0000-0000000000f3', 'Cap night', 'C', now() + interval '40 days', 'approved', private.current_year());
+insert into os.event_leads (event_id, executive_id) values ('e0000000-0000-0000-0000-0000000000f3', :'vpev');
+select tests.login(:'vpev');
+select set_config('c.over', api.save_expense_request(null, 'e0000000-0000-0000-0000-0000000000f3', 'Over approved', '', 60.00)::text, true);
+select set_config('c.under', api.save_expense_request(null, 'e0000000-0000-0000-0000-0000000000f3', 'Under approved', '', 80.00)::text, true);
+select set_config('c.sent', api.save_expense_request(null, 'e0000000-0000-0000-0000-0000000000f3', 'Over, not yet decided', '', 100.00)::text, true);
+select set_config('c.bought', api.save_expense_request(null, 'e0000000-0000-0000-0000-0000000000f3', 'Not bought yet', '', 40.00)::text, true);
+select tests.login(:'vpfi');
+select api.decide_expense_request(current_setting('c.over')::uuid, 'approved', 50.00, '', tests.ver('c.over'));
+select api.decide_expense_request(current_setting('c.under')::uuid, 'approved', 80.00, '', tests.ver('c.under'));
+select api.decide_expense_request(current_setting('c.sent')::uuid, 'approved', 100.00, '', tests.ver('c.sent'));
+select api.decide_expense_request(current_setting('c.bought')::uuid, 'approved', 40.00, '', tests.ver('c.bought'));
+select api.set_event_budget('e0000000-0000-0000-0000-0000000000f3', 500.00, '');
+select tests.login(:'vpev');
+select api.submit_reimbursement(current_setting('c.over')::uuid, 65.00, (now() at time zone 'America/Toronto')::date, 'Paid cash');
+select api.submit_reimbursement(current_setting('c.under')::uuid, 60.00, (now() at time zone 'America/Toronto')::date, 'Paid cash');
+select api.submit_reimbursement(current_setting('c.sent')::uuid, 130.00, (now() at time zone 'America/Toronto')::date, 'Paid cash');
+
+select tests.login(:'vpfi');
+select is((select actual_amount::text || ' ' || payback_amount::text from os.expense_requests where id = current_setting('c.over')::uuid), '65.00 50.00', 'Paid over the approved amount, the person''s payment is kept and the pay-back is the approved amount');
+select is((select actual_amount::text || ' ' || payback_amount::text from os.expense_requests where id = current_setting('c.under')::uuid), '60.00 60.00', 'Paid under it, they get back what they paid');
+select is((select payback_amount from os.expense_requests where id = current_setting('c.bought')::uuid), null, 'Before anything is paid there is no pay-back');
+select is((select row(pending, approved, spent, paid_back, remaining)::text from api.event_finance('e0000000-0000-0000-0000-0000000000f3')),
+  '(0,270.00,210.00,0,250.00)', 'Sent in, spent and committed count the approved amount for an over-approved purchase and the amount paid for an under-approved one');
+select lives_ok($$select api.decide_reimbursement(current_setting('c.over')::uuid, 'approved', '', tests.ver('c.over'))$$, 'The VP Finance approves the over-approved reimbursement');
+select lives_ok($$select api.decide_reimbursement(current_setting('c.under')::uuid, 'approved', '', tests.ver('c.under'))$$, 'and the under-approved one');
+select is((select amount from os.expense_history where request_id = current_setting('c.over')::uuid and action = 'reimbursement_approved'), 50.00, 'The approval in the timeline carries what will be paid back');
+select is((select amount from os.expense_history where request_id = current_setting('c.over')::uuid and action = 'reimbursement_submitted'), 65.00, 'while the submission still shows what was paid');
+select lives_ok($$select api.mark_reimbursed(current_setting('c.over')::uuid, '', tests.ver('c.over'))$$, 'Marking the over-approved one paid back');
+select is((select amount from os.expense_history where request_id = current_setting('c.over')::uuid and action = 'reimbursed'), 50.00, 'records the approved amount as what was paid back');
+select is((select row(approved, spent, paid_back, remaining)::text from api.event_finance('e0000000-0000-0000-0000-0000000000f3')),
+  '(270.00,210.00,50.00,250.00)', 'Paid back counts the approved amount for the over-approved purchase');
+select lives_ok($$select api.mark_reimbursed(current_setting('c.under')::uuid, '', tests.ver('c.under'))$$, 'The under-approved one is marked paid back too');
+select is((select row(budget, pending, approved, spent, paid_back, remaining)::text from api.finance_overview() where event_id = 'e0000000-0000-0000-0000-0000000000f3'),
+  '(500.00,0,270.00,210.00,110.00,250.00)', 'and the overview agrees: paid back is 50 plus 60, and the extra 15 paid out of pocket is nowhere in the club''s totals');
 
 -- ─── What was recorded ──────────────────────────────────────────────────────
 reset role;

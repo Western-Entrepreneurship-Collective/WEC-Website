@@ -7,16 +7,16 @@ export type Numbers = { budget: number | null; estimated_budget: number | null; 
 
 export type RequestRow = {
   id: string; event_id: string; requester_id: string; item: string; status: string; estimated_amount: number; approved_amount: number | null;
-  actual_amount: number | null; created_at: string; updated_at: string;
+  actual_amount: number | null; payback_amount: number | null; created_at: string; updated_at: string;
 };
 
 const money = (v: number | null) => formatMoney(v);
 
 /** The one number that says where a request stands, with the words for it. */
-export function amountOf(r: Pick<RequestRow, "status" | "estimated_amount" | "approved_amount" | "actual_amount">) {
-  if (r.status === "reimbursed") return { name: "Paid back", value: r.actual_amount };
+export function amountOf(r: Pick<RequestRow, "status" | "estimated_amount" | "approved_amount" | "actual_amount" | "payback_amount">) {
+  if (r.status === "reimbursed") return { name: "Paid back", value: r.payback_amount };
   if (r.status === "reimbursement_rejected") return { name: "Claimed", value: r.actual_amount ?? r.estimated_amount };
-  if (r.actual_amount != null) return { name: "Spent", value: r.actual_amount };
+  if (r.payback_amount != null) return { name: "Spent", value: r.payback_amount };
   if (r.approved_amount != null && !["rejected", "withdrawn"].includes(r.status)) return { name: "Approved", value: r.approved_amount };
   return { name: "Estimate", value: r.estimated_amount };
 }
@@ -35,7 +35,7 @@ export function FinanceNumbers({ numbers, help = true }: { numbers: Numbers; hel
         <div className={hasBudget ? undefined : "is-empty"}><dt>Left</dt><dd>{numbers.remaining != null ? money(numbers.remaining) : "Needs a budget"}</dd></div>
       </dl>
       {numbers.estimated_budget != null ? <p className="os-muted">Estimate from the event form: {money(numbers.estimated_budget)}</p> : null}
-      {help ? <p className="os-muted os-fin-help">Approved includes what was later spent, and spent includes what was paid back. Left is the budget minus approved or spent money. Requests still waiting are not counted.</p> : null}
+      {help ? <p className="os-muted os-fin-help">Approved includes what was later spent, and spent includes what was paid back. The club pays back what was paid, up to the approved amount, so spent and paid back never count more than that. Left is the budget minus approved or spent money. Requests still waiting are not counted.</p> : null}
     </div>
   );
 }

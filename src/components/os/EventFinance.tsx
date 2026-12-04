@@ -14,7 +14,7 @@ export async function EventFinance({ me, eventId }: { me: Me; eventId: string })
   const [numbers, askable, requests, directory] = await Promise.all([
     manager ? rpc<Numbers[]>("event_finance", { p_event: eventId }).then(r => r[0] ?? null) : Promise.resolve(null),
     rpc<{ id: string }[]>("my_expense_events").then(rows => rows.some(e => e.id === eventId)),
-    supabase.from("expense_requests").select("id, event_id, requester_id, item, status, estimated_amount, approved_amount, actual_amount, created_at, updated_at").eq("event_id", eventId).order("created_at", { ascending: false }),
+    supabase.from("expense_requests").select("id, event_id, requester_id, item, status, estimated_amount, approved_amount, actual_amount, payback_amount, created_at, updated_at").eq("event_id", eventId).order("created_at", { ascending: false }),
     getDirectory(),
   ]);
   const rows: RequestRow[] = requests.data ?? [];
