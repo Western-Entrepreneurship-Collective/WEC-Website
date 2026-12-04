@@ -91,7 +91,7 @@ Test a restore once, into a local stack, before trusting it.
 
 ## How the screens are organized
 
-The top bar has **My tasks**, **Projects**, **Events**, **Teams** and **Calendar**, plus **Team overview** for the Director of Administration and the President, **All of WEC** for the President and **Admin** for administrators. SOPs and meeting notes open from each team's page and from the menu under your initials.
+The top bar has **My tasks**, **Projects**, **Events**, **Teams**, **Calendar** and **Finance**, plus **Team overview** for the Director of Administration and the President, **All of WEC** for the President and **Admin** for administrators. SOPs and meeting notes open from each team's page and from the menu under your initials.
 
 A new executive lands on a welcome guide once, then on My tasks. Every task belongs to a project. A task is for a person, or for another team, whose VP takes it, assigns it or declines it. The team doing it marks it done, with no sign-off, and the team that asked can reopen it. A project is either just one team's, or shared with the teams its creator chooses, with no approval step.
 
@@ -107,6 +107,7 @@ Every rule below lives in the database, and `supabase/tests/01_access_matrix.sql
 - **Internal projects:** the owning team and the President. Linking to an event opens nothing. A team can choose to show an event lead a name and a percentage, never tasks.
 - **Shared projects (kind `GLOBAL`):** every executive sees the name and progress. Tasks stay with the teams chosen.
 - **Cross-team tasks:** both teams see that one task and the name of the project it belongs to, and nothing else from it.
+- **Finance:** a person sees the expense requests they made. An event's leads see every request and the budget for that event. The VP Finance, who holds `finance.manage`, sees all of it, decides every step and sets budgets. The same rules cover a request's history and its receipts. Everyone else, including administrators, sees none of it, and the audit log holds statuses and field names but never an amount, an item or a note. `supabase/tests/10_finance.sql` proves it.
 - **Vacant seats:** a request goes to the next filled seat up the reporting line. With the President's seat vacant too, it waits on the admin overview, showing only which department it is for.
 
 Change defaults under Administration → Permissions. Internal privacy, archives being read-only and the audit log being uneditable are not settings.
@@ -134,6 +135,25 @@ Team overview lists each team's active projects, tasks, assignees, dates, status
 Some event tasks hand something to the other teams: the venue, the run-of-show, the budget, sponsor commitments, guest bios and so on. A template task names it with `deliverable` (`kind` is `document`, `link` or `text`), and the task gets a row in `os.task_deliverables` when it is made. Whoever can edit the task hands it in from the task page, with `api.hand_in_deliverable`. A required deliverable has to be handed in before the task can be done; a trigger on `os.tasks` enforces that whichever function marks it done. Everyone on a team working on the same event, and the event's leads, can see what was handed in, on the event page (`api.event_deliverables`), including a handed-in file, without being able to open the task itself.
 
 When a deliverable is handed in or replaced, the teams it is for hear about it. The template's `deliverable.notify` lists their slugs, `president` adds the President, and an empty list means every team on the event. Everyone on those teams gets a notification that opens the event page, and an email whose subject reads like "Outreach handed in the guest bios and headshots for Pitch Competition" (or "updated" for a replacement). The email names the team, the deliverable (`deliverable.name`) and the event, and links to the event page. What was handed in is never in the email. The sweep wakes the email route, so emails go out within about 15 minutes. People can turn these off under Profile → Notifications.
+
+## Finance
+
+People working on an event ask for money before they buy, and are paid back after. Nothing here sends an email or a notification. The club card, vendor invoices, paying people directly, income, taxes and categories are not part of it. Amounts are in Canadian dollars.
+
+Who may ask: an executive who is a lead of the event, or leads or takes part in one of its event projects, or holds a task in one. The event has to be approved or in progress (`private.can_request_expense`, `api.my_expense_events`). Each request is one row in `os.expense_requests`, and its `status` is the only record of where it stands.
+
+| Status | Shown as | What happens next |
+| --- | --- | --- |
+| `requested` | Waiting for approval | The requester can change or withdraw it. The VP Finance approves, with an amount, or rejects, with a note. |
+| `approved` | Approved | The requester buys it, then sends a reimbursement with what they paid, the purchase date and a receipt. Or they withdraw. |
+| `reimbursement_submitted` | Reimbursement sent | The VP Finance approves, sends it back with a note, or rejects with a note. The review shows what was approved against what was paid, and warns if the purchase is dated before the approval. |
+| `reimbursement_returned` | Sent back | The requester fixes it and sends it again. It can't be withdrawn from here. |
+| `reimbursement_approved` | Reimbursement approved | The VP Finance marks it paid back. |
+| `reimbursed`, `rejected`, `reimbursement_rejected`, `withdrawn` | Paid back, Rejected, Reimbursement rejected, Withdrawn | Closed. |
+
+A reimbursement needs a receipt or a reason there isn't one, and a purchase date no later than today in Toronto. Receipts are uploaded and removed on the request page, only by the requester, and only while it is approved or sent back. They are kept in the private attachments bucket and open through `/os/attachments/[id]`. Every decision and every step is written to `os.expense_history`, which is what the request page shows under What happened.
+
+Each event can have a budget (`os.event_budgets`), set by the VP Finance from the event page, separate from the estimated budget on the event form. For an event the numbers are Budget, Waiting for approval, Approved (which includes what was later spent), Spent, Paid back and Left. Left is the budget minus approved or, once sent, spent money, and it ignores requests still waiting. The screens are Finance (`/os/finance`), the request form (`/os/finance/new`), a request (`/os/finance/[id]`), Budgets for the school year (`/os/finance/budget`, VP Finance only) and the Budget and expenses section of the event page, which shows only what the viewer may see.
 
 ## The year-end transition
 
