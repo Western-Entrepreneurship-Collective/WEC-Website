@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { createServiceClient } from "../admin";
 import { rpc } from "../supabase";
-import { date, money, optional, text, uuid } from "../validate";
+import { date, Invalid, money, optional, text, uuid } from "../validate";
 import { run } from "./run";
 import type { ActionResult } from "../types";
 
@@ -26,9 +26,11 @@ export const withdrawExpenseRequest = async (_: ActionResult, fd: FormData): Pro
 
 export const decideExpenseRequest = async (_: ActionResult, fd: FormData): Promise<ActionResult> =>
   run(async () => {
-    const approve = fd.get("decision") === "approved";
+    const decision = text(fd, "decision", { max: 20 });
+    if (decision !== "approved" && decision !== "rejected") throw new Invalid("That choice is not valid.");
+    const approve = decision === "approved";
     await rpc("decide_expense_request", {
-      p_id: uuid(fd, "id"), p_decision: approve ? "approved" : "rejected",
+      p_id: uuid(fd, "id"), p_decision: decision,
       p_amount: approve ? money(fd, "amount", { label: "The approved amount" }) : null, p_note: optional(fd, "note", 2000) ?? "", p_expected: expected(fd),
     });
   }, "Decision saved.");
@@ -55,5 +57,6 @@ export const setEventBudget = async (_: ActionResult, fd: FormData): Promise<Act
 export const removeExpenseReceipt = async (_: ActionResult, fd: FormData): Promise<ActionResult> =>
   run(async () => {
     const path = await rpc<string>("remove_expense_receipt", { p_attachment: uuid(fd, "attachment") });
-    await createServiceClient().storage.from("os-attachments").remove([path]);
+    const { error } = await createServiceClient().storage.from("os-attachments").remove([path]);
+    if (error) console.error("Could not delete a stored expense receipt.");
   });
