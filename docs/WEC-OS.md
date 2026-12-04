@@ -155,7 +155,7 @@ A reimbursement needs a receipt or a reason there isn't one, and a purchase date
 
 The `finance.manage` permission belongs to the VP Finance seat and cannot be granted or removed on the Permissions screen. The database refuses it, and the screen shows it without controls. Only a migration changes who holds it.
 
-Each event can have a budget (`os.event_budgets`), set by the VP Finance from the event page, separate from the estimated budget on the event form. For an event the numbers are Budget, Waiting for approval, Approved (which includes what was later spent), Spent, Paid back and Left. Left is the budget minus approved or, once sent, spent money, and it ignores requests still waiting. The screens are Expenses (`/os/finance`), the request form (`/os/finance/new`), a request (`/os/finance/[id]`), Budgets for the school year (`/os/finance/budget`, VP Finance only) and the Budget and expenses section of the event page, which shows only what the viewer may see.
+Each event can have a budget (`os.event_budgets`), set by the VP Finance from the event page, separate from the estimated budget on the event form. For an event the numbers are Budget, Waiting for approval, Approved (which includes what was later spent), Spent, Paid back and Left. Left is the budget minus approved or, once sent, spent money, and it ignores requests still waiting. The screens are Expenses (`/os/finance`), the request form (`/os/finance/new`), a request (`/os/finance/[id]`), Budgets for the school year (`/os/finance/budget`, VP Finance only, which lists the events the viewer can read, so a new event appears once it is approved) and the Budget and expenses section of the event page, which shows only what the viewer may see.
 
 ## The year-end transition
 
