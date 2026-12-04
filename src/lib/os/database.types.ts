@@ -100,6 +100,12 @@ export type Database = {
 "decide_event":
 { Args: { "p_decision": string,"p_event": string,"p_note"?: string }; Returns: number
                            },
+"decide_expense_request":
+{ Args: { "p_amount": number,"p_decision": string,"p_expected": string,"p_id": string,"p_note": string }; Returns: undefined
+                           },
+"decide_reimbursement":
+{ Args: { "p_decision": string,"p_expected": string,"p_id": string,"p_note": string }; Returns: undefined
+                           },
 "delegate_request":
 { Args: { "p_delegate": string,"p_task": string }; Returns: undefined
                            },
@@ -124,12 +130,22 @@ export type Database = {
               "attachment_id": string,"body": string,"can_open_task": boolean,"department_name": string,"due_at": string,"file_name": string,"kind": string,"label": string,"link_url": string,"required": boolean,"submitted_at": string,"submitted_by_name": string,"task_id": string,"task_status": string,"task_title": string
             }[]
                            },
+"event_finance":
+{ Args: { "p_event": string }; Returns: {
+              "approved": number,"budget": number,"estimated_budget": number,"paid_back": number,"pending": number,"remaining": number,"spent": number
+            }[]
+                           },
 "event_readiness":
 { Args: { "p_event": string }; Returns: number
                            },
 "event_team_progress":
 { Args: { "p_event": string }; Returns: {
               "can_open": boolean,"department_name": string,"lead_name": string,"next_due": string,"next_title": string,"overdue_tasks": number,"progress": number,"project_id": string
+            }[]
+                           },
+"finance_overview":
+{ Args: { "p_year"?: string }; Returns: {
+              "approved": number,"budget": number,"estimated_budget": number,"event_id": string,"event_name": string,"paid_back": number,"pending": number,"remaining": number,"spent": number,"starts_at": string,"status": string
             }[]
                            },
 "finish_year_transition":
@@ -153,6 +169,9 @@ export type Database = {
 "mark_onboarding":
 { Args: { "p_step": string }; Returns: undefined
                            },
+"mark_reimbursed":
+{ Args: { "p_expected": string,"p_id": string,"p_note": string }; Returns: undefined
+                           },
 "mark_weekly_summary_sent":
 { Args: { "p_task": string }; Returns: undefined
                            },
@@ -166,6 +185,11 @@ export type Database = {
                            },
 "member_policy_agreed":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"my_expense_events":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "id": string,"name": string,"starts_at": string
+            }[]
                            },
 "my_notifications":
 { Args: { "p_limit"?: number,"p_unread_only"?: boolean }; Returns: {
@@ -197,6 +221,9 @@ export type Database = {
 "reactivate_executive":
 { Args: { "p_executive": string }; Returns: undefined
                            },
+"remove_expense_receipt":
+{ Args: { "p_attachment": string }; Returns: string
+                           },
 "remove_task_dependency":
 { Args: { "p_depends_on": string,"p_task": string }; Returns: undefined
                            },
@@ -215,11 +242,26 @@ export type Database = {
 "rep_list":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"rep_promote":
+{ Args: { "p_decision": string,"p_in": string,"p_out": string }; Returns: undefined
+                           },
+"rep_release":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "rep_save_score":
 { Args: { "p_areas": (number)[],"p_id": string,"p_note": string }; Returns: undefined
                            },
 "rep_set_shortlist":
 { Args: { "p_id": string,"p_on": boolean }; Returns: undefined
+                           },
+"rep_tracked":
+{ Args: { "p_id": string }; Returns: Json
+                           },
+"rep_tracker":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"rep_update_interview":
+{ Args: { "p_decision"?: string,"p_id": string,"p_meeting_url"?: string,"p_note"?: string,"p_status"?: string }; Returns: undefined
                            },
 "reschedule_event":
 { Args: { "p_ends_at": string,"p_event": string,"p_expected"?: string,"p_starts_at": string }; Returns: number
@@ -253,6 +295,9 @@ export type Database = {
                            },
 "save_event":
 { Args: { "p_departments": (string)[],"p_expected"?: string,"p_fields": Json,"p_id": string,"p_leads": (string)[] }; Returns: string
+                           },
+"save_expense_request":
+{ Args: { "p_amount": number,"p_event": string,"p_expected"?: string,"p_id": string,"p_item": string,"p_reason": string }; Returns: string
                            },
 "save_meeting":
 { Args: { "p_attendees": (string)[],"p_departments": (string)[],"p_expected"?: string,"p_fields": Json,"p_id": string,"p_projects": (string)[] }; Returns: string
@@ -295,6 +340,11 @@ export type Database = {
               "attachment_id": string,"storage_path": string
             }[]
                            },
+"service_claim_rep_emails":
+{ Args: { "p_limit"?: number }; Returns: {
+              "application_id": string,"email": string,"job_id": string,"pending": number,"preferred_name": string,"starts_at": string,"what": string
+            }[]
+                           },
 "service_claim_team_emails":
 { Args: { "p_limit"?: number }; Returns: {
               "email": string,"job_id": string,"preferred_name": string,"project_id": string,"project_name": string,"team_name": string
@@ -320,8 +370,23 @@ export type Database = {
 "service_provision_account":
 { Args: { "p_email": string,"p_full_name": string,"p_grant_admin"?: boolean,"p_position_title": string }; Returns: number
                            },
+"service_rep_book":
+{ Args: { "p_email": string,"p_last": string,"p_starts_at": string }; Returns: Json
+                           },
+"service_rep_booking_lookup":
+{ Args: { "p_email": string,"p_last": string }; Returns: Json
+                           },
+"service_rep_booking_times":
+{ Args: { "p_email": string,"p_last": string }; Returns: Json
+                           },
+"service_rep_cancel":
+{ Args: { "p_email": string,"p_last": string }; Returns: undefined
+                           },
 "service_run_sweep":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"set_event_budget":
+{ Args: { "p_amount": number,"p_event": string,"p_note"?: string }; Returns: undefined
                            },
 "set_event_guests":
 { Args: { "p_event": string,"p_guests": Json }; Returns: undefined
@@ -374,6 +439,9 @@ export type Database = {
 "submit_event":
 { Args: { "p_event": string }; Returns: undefined
                            },
+"submit_reimbursement":
+{ Args: { "p_actual": number,"p_expected"?: string,"p_id": string,"p_no_receipt_reason": string,"p_purchased_on": string }; Returns: undefined
+                           },
 "submit_sop_version":
 { Args: { "p_version": string }; Returns: undefined
                            },
@@ -425,6 +493,9 @@ export type Database = {
                            },
 "upsert_position":
 { Args: { "p_department": string,"p_id": string,"p_org_role": string,"p_reports_to": string,"p_seats": number,"p_title": string }; Returns: string
+                           },
+"withdraw_expense_request":
+{ Args: { "p_expected"?: string,"p_id": string }; Returns: undefined
                            }
           }
           Enums: {
@@ -621,6 +692,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"event_budgets": {
+                  Row: {
+                    "amount": number,"created_at": string,"event_id": string,"note": string,"set_by": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"created_at"?: string,"event_id": string,"note"?: string,"set_by"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"event_id"?: string,"note"?: string,"set_by"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_budgets_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: true
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_budgets_set_by_fkey"
+      columns: ["set_by"]
+isOneToOne: false
+      referencedRelation: "executives"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"event_departments": {
                   Row: {
                     "department_id": string,"event_id": string
@@ -738,6 +835,76 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"expense_history": {
+                  Row: {
+                    "action": string,"actor_id": string | null,"amount": number | null,"created_at": string,"id": string,"note": string,"request_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id"?: string | null,"amount"?: number | null,"created_at"?: string,"id"?: string,"note"?: string,"request_id": string
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string | null,"amount"?: number | null,"created_at"?: string,"id"?: string,"note"?: string,"request_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "expense_history_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "executives"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expense_history_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "expense_requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"expense_requests": {
+                  Row: {
+                    "actual_amount": number | null,"approved_amount": number | null,"created_at": string,"decided_at": string | null,"decided_by": string | null,"estimated_amount": number,"event_id": string,"id": string,"item": string,"paid_at": string | null,"paid_by": string | null,"purchased_on": string | null,"reason": string,"receipt_missing_reason": string | null,"reimbursement_decided_at": string | null,"reimbursement_decided_by": string | null,"reimbursement_submitted_at": string | null,"requester_id": string,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actual_amount"?: number | null,"approved_amount"?: number | null,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"estimated_amount": number,"event_id": string,"id"?: string,"item": string,"paid_at"?: string | null,"paid_by"?: string | null,"purchased_on"?: string | null,"reason"?: string,"receipt_missing_reason"?: string | null,"reimbursement_decided_at"?: string | null,"reimbursement_decided_by"?: string | null,"reimbursement_submitted_at"?: string | null,"requester_id": string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "actual_amount"?: number | null,"approved_amount"?: number | null,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"estimated_amount"?: number,"event_id"?: string,"id"?: string,"item"?: string,"paid_at"?: string | null,"paid_by"?: string | null,"purchased_on"?: string | null,"reason"?: string,"receipt_missing_reason"?: string | null,"reimbursement_decided_at"?: string | null,"reimbursement_decided_by"?: string | null,"reimbursement_submitted_at"?: string | null,"requester_id"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "expense_requests_decided_by_fkey"
+      columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "executives"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expense_requests_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expense_requests_paid_by_fkey"
+      columns: ["paid_by"]
+isOneToOne: false
+      referencedRelation: "executives"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expense_requests_reimbursement_decided_by_fkey"
+      columns: ["reimbursement_decided_by"]
+isOneToOne: false
+      referencedRelation: "executives"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expense_requests_requester_id_fkey"
+      columns: ["requester_id"]
+isOneToOne: false
+      referencedRelation: "executives"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"invitations": {
                   Row: {
