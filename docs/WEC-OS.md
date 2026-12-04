@@ -110,7 +110,7 @@ Every rule below lives in the database, and `supabase/tests/01_access_matrix.sql
 - **Expenses (finance):** a person sees the expense requests they made. An event's leads see every request and the budget for that event. The VP Finance, who holds `finance.manage`, sees all of it, decides every step and sets budgets. The same rules cover a request's history and its receipts. Everyone else, including administrators, sees none of it, and the audit log holds statuses and field names but never an amount, an item or a note. `supabase/tests/10_finance.sql` proves it.
 - **Vacant seats:** a request goes to the next filled seat up the reporting line. With the President's seat vacant too, it waits on the admin overview, showing only which department it is for.
 
-Change defaults under Administration → Permissions. Internal privacy, archives being read-only and the audit log being uneditable are not settings.
+Change defaults under Administration → Permissions, except `finance.manage`, which the screen shows but cannot change. Internal privacy, archives being read-only and the audit log being uneditable are not settings.
 
 ## Templates and automation
 
@@ -152,6 +152,8 @@ Who may ask: an executive who is a lead of the event, or leads or takes part in 
 | `reimbursed`, `rejected`, `reimbursement_rejected`, `withdrawn` | Paid back, Rejected, Reimbursement rejected, Withdrawn | Closed. |
 
 A reimbursement needs a receipt or a reason there isn't one, and a purchase date no later than today in Toronto. Receipts are uploaded and removed on the request page, only by the requester, and only while it is approved or sent back. They are kept in the private attachments bucket and open through `/os/attachments/[id]`. Every decision and every step is written to `os.expense_history`, which is what the request page shows under What happened.
+
+The `finance.manage` permission belongs to the VP Finance seat and cannot be granted or removed on the Permissions screen. The database refuses it, and the screen shows it without controls. Only a migration changes who holds it.
 
 Each event can have a budget (`os.event_budgets`), set by the VP Finance from the event page, separate from the estimated budget on the event form. For an event the numbers are Budget, Waiting for approval, Approved (which includes what was later spent), Spent, Paid back and Left. Left is the budget minus approved or, once sent, spent money, and it ignores requests still waiting. The screens are Expenses (`/os/finance`), the request form (`/os/finance/new`), a request (`/os/finance/[id]`), Budgets for the school year (`/os/finance/budget`, VP Finance only) and the Budget and expenses section of the event page, which shows only what the viewer may see.
 

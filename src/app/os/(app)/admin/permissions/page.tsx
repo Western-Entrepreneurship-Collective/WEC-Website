@@ -5,6 +5,7 @@ import { createClient } from "@/lib/os/supabase";
 import { SubmitButton } from "@/components/os/ActionForm";
 
 const ROLES = ["president", "vp", "director", "coordinator"];
+const FIXED = "finance.manage";
 
 export default async function AdminPermissions() {
   const supabase = await createClient();
@@ -16,7 +17,8 @@ export default async function AdminPermissions() {
   ]);
   const all = grants ?? [];
   const has = (key: string, role: string) => all.some(g => g.permission_key === key && g.org_role === role);
-  const specific = all.filter(g => !g.org_role);
+  const specific = all.filter(g => !g.org_role && g.permission_key !== FIXED);
+  const holders = all.filter(g => g.permission_key === FIXED).map(g => g.positions?.title ?? g.departments?.name ?? g.executives?.full_name ?? g.org_role).filter(Boolean);
   return (
     <>
       <p className="os-muted">Who may do what, by role. Some rules are not here because they are not settings: internal projects stay private to their team, archived records stay read-only, and the audit log cannot be edited. Being an administrator is separate from all of this.</p>
@@ -28,7 +30,11 @@ export default async function AdminPermissions() {
               {(permissions ?? []).map(p => (
                 <tr key={p.key}>
                   <td>{p.description}<small className="os-muted os-block">{p.key}</small></td>
-                  {ROLES.map(r => (
+                  {p.key === FIXED ? (
+                    <td colSpan={ROLES.length} data-testid="fixed-permission">
+                      Held by {holders.length ? holders.join(", ") : "no one"}. <span className="os-muted">Set by a database migration, not from this screen.</span>
+                    </td>
+                  ) : ROLES.map(r => (
                     <td key={r}>
                       <ActionForm action={togglePermission}>
                         <Hidden name="permission" value={p.key} /><Hidden name="org_role" value={r} /><Hidden name="granted" value={has(p.key, r) ? "false" : "true"} />
@@ -56,7 +62,7 @@ export default async function AdminPermissions() {
         </ul>
         <ActionForm action={togglePermission} className="os-inline-form">
           <Hidden name="granted" value="true" />
-          <Field label="Permission"><select name="permission" required>{(permissions ?? []).map(p => <option key={p.key} value={p.key}>{p.key}</option>)}</select></Field>
+          <Field label="Permission"><select name="permission" required>{(permissions ?? []).filter(p => p.key !== FIXED).map(p => <option key={p.key} value={p.key}>{p.key}</option>)}</select></Field>
           <Field label="Position"><select name="position" defaultValue=""><option value="">None</option>{(positions ?? []).map(p => <option key={p.id} value={p.id}>{p.title}</option>)}</select></Field>
           <Field label="Or department"><select name="department" defaultValue=""><option value="">None</option>{(departments ?? []).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>
           <SubmitButton variant="ghost">Grant</SubmitButton>
