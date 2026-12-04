@@ -2,7 +2,7 @@
 -- person sees, the numbers per event, and what the audit log keeps (never an amount).
 begin;
 \ir helpers.psql
-select plan(141);
+select plan(166);
 
 -- The version of a request a page would hold, for the optimistic-concurrency check.
 create function tests.ver(k text) returns timestamptz language sql stable security definer set search_path = '' as $$
@@ -130,6 +130,8 @@ select tests.login(:'vpev');
 select throws_ok($$select * from api.prepare_attachment('invoice', current_setting('t.r1')::uuid, 'receipt.pdf', 'application/pdf', 1000)$$, 'P0404', null, 'An unknown kind of record takes no files');
 select throws_ok($$select * from api.prepare_attachment('expense', current_setting('t.r2')::uuid, 'receipt.pdf', 'application/pdf', 1000)$$, 'P0403', null, 'nor does a request that isn''t yours, even for an event lead');
 select throws_ok($$select * from api.prepare_attachment('expense', current_setting('t.r7')::uuid, 'receipt.exe', 'application/x-msdownload', 1000)$$, 'P0422', null, 'The file type rules still apply');
+select lives_ok($$select set_config('t.a7', (select attachment_id::text from api.prepare_attachment('expense', current_setting('t.r7')::uuid, 'unsent.pdf', 'application/pdf', 1000)), true)$$, 'A receipt can be prepared and never uploaded');
+select throws_ok($$select api.submit_reimbursement(current_setting('t.r7')::uuid, 20.00, (now() at time zone 'America/Toronto')::date, null)$$, 'P0422', 'Add the receipt, or say why there isn''t one.', 'but a receipt that was never confirmed doesn''t count, so no reason is still refused');
 select lives_ok($$select set_config('t.a1', (select attachment_id::text from api.prepare_attachment('expense', current_setting('t.r1')::uuid, 'receipt.pdf', 'application/pdf', 1000)), true)$$, 'The requester prepares a receipt while the request is approved');
 select set_config('t.a2', (select attachment_id::text from api.prepare_attachment('expense', current_setting('t.r1')::uuid, 'second.pdf', 'application/pdf', 1000)), true);
 reset role;
@@ -166,10 +168,21 @@ select lives_ok($$select api.decide_reimbursement(current_setting('t.r5')::uuid,
 select lives_ok($$select api.decide_reimbursement(current_setting('t.r6')::uuid, 'returned', 'Wrong date', tests.ver('t.r6'))$$, 'and another');
 select is((select status from os.expense_requests where id = current_setting('t.r5')::uuid), 'reimbursement_returned', 'It waits with the requester');
 select throws_ok($$select api.mark_reimbursed(current_setting('t.r5')::uuid, '', tests.ver('t.r5'))$$, 'P0409', null, 'and can''t be paid until it comes back');
+select throws_ok($$select api.decide_reimbursement(current_setting('t.r6')::uuid, 'approved', '', tests.ver('t.r6'))$$, 'P0409', null, 'or approved while it is with the requester');
+select throws_ok($$select api.decide_reimbursement(current_setting('t.r6')::uuid, 'rejected', 'No', tests.ver('t.r6'))$$, 'P0409', null, 'or rejected');
 
 select tests.login(:'vpev');
 select throws_ok($$select api.withdraw_expense_request(current_setting('t.r5')::uuid)$$, 'P0409', null, 'A returned reimbursement can''t be withdrawn, only fixed and sent again');
-select lives_ok($$select * from api.prepare_attachment('expense', current_setting('t.r6')::uuid, 'slip.pdf', 'application/pdf', 1000)$$, 'but receipts can be added to it');
+select lives_ok($$select set_config('t.a3', (select attachment_id::text from api.prepare_attachment('expense', current_setting('t.r6')::uuid, 'slip.pdf', 'application/pdf', 1000)), true)$$, 'but receipts can be added to it');
+reset role;
+select set_config('t.a3path', storage_path, true) from os.attachments where id = current_setting('t.a3')::uuid;
+insert into storage.objects (bucket_id, name) values ('os-attachments', current_setting('t.a3path'));
+select tests.login(:'vpev');
+select lives_ok($$select api.confirm_attachment(current_setting('t.a3')::uuid)$$, 'and confirmed');
+select is(api.remove_expense_receipt(current_setting('t.a3')::uuid), current_setting('t.a3path'), 'The requester removes it, and gets the file''s path back to delete it from storage');
+select is((select count(*)::int from os.attachments where id = current_setting('t.a3')::uuid), 0, 'and the receipt is gone');
+select throws_ok($$select api.submit_reimbursement(current_setting('t.r6')::uuid, 12.00, (now() at time zone 'America/Toronto')::date - 3, null)$$, 'P0422', 'Add the receipt, or say why there isn''t one.', 'With the only receipt removed, sending it again needs a reason');
+select is((select status from os.expense_requests where id = current_setting('t.r6')::uuid), 'reimbursement_returned', 'and it stays with the requester');
 select lives_ok($$select api.submit_reimbursement(current_setting('t.r5')::uuid, 31.00, (now() at time zone 'America/Toronto')::date, 'Till slip lost, paid cash')$$, 'and it can be sent again');
 select tests.login(:'vpfi');
 select lives_ok($$select api.decide_reimbursement(current_setting('t.r5')::uuid, 'rejected', 'Not something we reimburse', tests.ver('t.r5'))$$, 'The VP Finance rejects it');
@@ -181,6 +194,7 @@ select lives_ok($$select api.decide_reimbursement(current_setting('t.r1')::uuid,
 select throws_ok($$select api.mark_reimbursed(current_setting('t.r1')::uuid, 'e-transfer sent', null)$$, 'P0422', null, 'Paying back needs the version of the page');
 select lives_ok($$select api.mark_reimbursed(current_setting('t.r1')::uuid, 'e-transfer sent', tests.ver('t.r1'))$$, 'and mark it paid back');
 select is((select status = 'reimbursed' and paid_by = :'vpfi'::uuid and paid_at is not null from os.expense_requests where id = current_setting('t.r1')::uuid), true, 'who paid and when is recorded');
+select throws_ok($$select api.mark_reimbursed(current_setting('t.r1')::uuid, 'again', tests.ver('t.r1'))$$, 'P0409', null, 'A request is paid back once');
 select tests.login(:'vpev');
 select throws_ok($$select api.withdraw_expense_request(current_setting('t.r1')::uuid)$$, 'P0409', null, 'Nothing moves after that');
 
@@ -218,7 +232,7 @@ select throws_ok($$select * from api.event_finance(current_setting('t.e')::uuid)
 
 select tests.login(:'vpev');
 select is((select count(*)::int from os.expense_requests where event_id = current_setting('t.e')::uuid), 8, 'An event lead sees every request on the event');
-select is((select count(*)::int from os.expense_history), (select count(*)::int from os.expense_history where private.can_read_expense(request_id)), 'and its history');
+select is((select count(*)::int from os.expense_history), 25, 'and its whole history, 25 rows across the event''s requests');
 select is((select count(*)::int from os.attachments where entity_type = 'expense'), 2, 'and its receipts');
 select is((select count(*)::int from os.event_budgets), 1, 'and the budget');
 select is((select count(*)::int from api.event_finance(current_setting('t.e')::uuid)), 1, 'and the numbers');
@@ -261,12 +275,44 @@ select is((select count(*)::int from os.event_budgets), 0, 'no budgets');
 select is((select count(*)::int from os.expense_history), 0, 'no history');
 select throws_ok($$select * from api.my_expense_events()$$, 'P0401', null, 'and nothing to request on');
 
+-- ─── Open question for the owner: the VP Finance on an event ────────────────
+-- The code lets whoever holds finance.manage ask for money on an event they lead and then
+-- approve it themselves, because there is no second approver seat. These record that.
+reset role;
+insert into os.events (id, name, tier, starts_at, status, academic_year_id) values
+  ('e0000000-0000-0000-0000-0000000000f2', 'Finance-led night', 'C', now() + interval '30 days', 'approved', private.current_year());
+insert into os.event_leads (event_id, executive_id) values ('e0000000-0000-0000-0000-0000000000f2', :'vpfi');
+select tests.login(:'vpfi');
+select lives_ok($$select set_config('t.self', api.save_expense_request(null, 'e0000000-0000-0000-0000-0000000000f2', 'Own request', '', 15.00)::text, true)$$, 'VP Finance can request on an event they lead (open question for the owner)');
+select lives_ok($$select api.decide_expense_request(current_setting('t.self')::uuid, 'approved', 15.00, 'Self approved', tests.ver('t.self'))$$, 'VP Finance can approve their own request (open question for the owner)');
+select is((select status from os.expense_requests where id = current_setting('t.self')::uuid), 'approved', 'and the history shows the same person asking and deciding');
+
+-- ─── Nobody moves the finance permission from the app ────────────────────────
+select tests.login(:'adm');
+select is((select count(*)::int from os.permission_grants where permission_key = 'finance.manage'), 1, 'One grant of the finance permission exists, for the VP Finance seat');
+select throws_ok($$select api.set_permission_grant('finance.manage', null, null, null, 'a0000000-0000-0000-0000-000000000004', true)$$, 'P0403', 'The finance permission is set by a database migration, not from this screen', 'A system administrator can''t grant it to a person');
+select throws_ok($$select api.set_permission_grant('finance.manage', null, (select id from os.positions where title = 'VP Events'), null, null, true)$$, 'P0403', null, 'or to another position');
+select throws_ok($$select api.set_permission_grant('finance.manage', 'director', null, null, null, true)$$, 'P0403', null, 'or to a role');
+select throws_ok($$select api.set_permission_grant('finance.manage', null, null, tests.dept('content'), null, true)$$, 'P0403', null, 'or to a department');
+select throws_ok($$select api.set_permission_grant('finance.manage', null, (select position_id from os.permission_grants where permission_key = 'finance.manage'), null, null, false)$$, 'P0403', null, 'and can''t take it from the VP Finance');
+select is((select count(*)::int from os.permission_grants where permission_key = 'finance.manage' and position_id = (select id from os.positions where title = 'VP Finance')), 1, 'which leaves the VP Finance''s grant in place');
+select lives_ok($$select api.set_permission_grant('overview.view', null, null, null, 'a0000000-0000-0000-0000-000000000004', true)$$, 'Other permissions are granted as before');
+select is((select count(*)::int from os.permission_grants where permission_key = 'overview.view' and executive_id = :'dirco'::uuid), 1, 'and the grant exists');
+select lives_ok($$select api.set_permission_grant('overview.view', null, null, null, 'a0000000-0000-0000-0000-000000000004', false)$$, 'and taken away as before');
+select is((select count(*)::int from os.permission_grants where permission_key = 'overview.view' and executive_id = :'dirco'::uuid), 0, 'and it is gone');
+
 -- ─── What was recorded ──────────────────────────────────────────────────────
 reset role;
 select is((select count(distinct action)::int from os.audit_log where entity_type = 'expense' and action like 'expense.%'), 10, 'Each kind of step is in the audit log');
 select is((select count(*)::int from os.audit_log where action = 'budget.set' and entity_id = current_setting('t.e')::uuid), 2, 'and each budget change');
-select is((select count(*)::int from os.audit_log where (entity_type = 'expense' or action = 'budget.set')
-  and changes::text ~ '[0-9]\.[0-9]|Posters|Banner|Markers|Tape|Lanyards|cloths|tags|market|slip|reimburse |covered|Within|Less than'), 0, 'but no amount, item, reason or note is in it');
+select is((select coalesce(array_agg(distinct k order by k), '{}') from os.audit_log, jsonb_object_keys(changes) k where entity_type = 'expense' or action = 'budget.set'),
+  array['attachment_id', 'fields', 'from', 'receipt', 'status', 'to'], 'The audit log keeps only statuses, field names and ids, under a fixed set of keys');
+select is((select count(*)::int from os.audit_log a, jsonb_path_query(a.changes, 'strict $.**') v
+  where (a.entity_type = 'expense' or a.action = 'budget.set') and jsonb_typeof(v) in ('number', 'string')
+    and (jsonb_typeof(v) = 'number' or (v #>> '{}') ~ '^-?[0-9]+([.,][0-9]+)?$'
+      or (v #>> '{}') in ('Posters', 'Print 40 posters', 'Banner', 'Stage banner', 'Stage banner, bigger', 'Markers', 'Tape', 'Table cloths', 'Lanyards', 'Name tags', 'Own request',
+        'Within the poster budget', 'Use what we have', 'Less than asked', 'Need the till slip', 'Wrong date', 'Not something we reimburse', 'Receipt matches', 'e-transfer sent', 'Self approved',
+        'Paid cash at the market', 'Till slip lost, paid cash', 'Supplier sent none', 'Venue is covered by the faculty'))), 0, 'and no value in it is an amount, an item, a reason or a note');
 select is((select count(*)::int from os.notifications where entity_type = 'expense') + (select count(*)::int from os.jobs where entity_type = 'expense'), 0, 'Nothing was queued for notifications or email');
 
 select * from finish();
