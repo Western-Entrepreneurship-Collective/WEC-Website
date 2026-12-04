@@ -23,7 +23,7 @@ export async function EventFinance({ me, eventId }: { me: Me; eventId: string })
   const request = askable ? <Link className="os-btn os-btn-primary" href={`/os/finance/new?event=${eventId}`}>Request an expense</Link> : null;
 
   return (
-    <div className="os-fin"><Section title="Budget and expenses" id="finance" action={request}>
+    <div className="os-fin"><Section title={manager ? "Budget and expenses" : "Your expenses"} id="finance" action={request}>
       {numbers ? <FinanceNumbers numbers={numbers} /> : null}
       <RequestList
         rows={rows} eventName={() => ""} personName={personName} showEvent={false}
