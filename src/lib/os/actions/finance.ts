@@ -8,6 +8,12 @@ import type { ActionResult } from "../types";
 
 const expected = (fd: FormData) => optional(fd, "expected");
 
+const decisionOf = <T extends string>(fd: FormData, allowed: readonly T[], message: string): T => {
+  const value = optional(fd, "decision", 20);
+  if (!allowed.includes(value as T)) throw new Invalid(message);
+  return value as T;
+};
+
 export async function saveExpenseRequest(_: ActionResult, fd: FormData): Promise<ActionResult> {
   const id = optional(fd, "id") ? uuid(fd, "id") : null;
   let saved = id;
@@ -26,8 +32,7 @@ export const withdrawExpenseRequest = async (_: ActionResult, fd: FormData): Pro
 
 export const decideExpenseRequest = async (_: ActionResult, fd: FormData): Promise<ActionResult> =>
   run(async () => {
-    const decision = text(fd, "decision", { max: 20 });
-    if (decision !== "approved" && decision !== "rejected") throw new Invalid("That choice is not valid.");
+    const decision = decisionOf(fd, ["approved", "rejected"], "Choose approve or reject.");
     const approve = decision === "approved";
     await rpc("decide_expense_request", {
       p_id: uuid(fd, "id"), p_decision: decision,
@@ -43,7 +48,7 @@ export const submitReimbursement = async (_: ActionResult, fd: FormData): Promis
 
 export const decideReimbursement = async (_: ActionResult, fd: FormData): Promise<ActionResult> =>
   run(() => rpc("decide_reimbursement", {
-    p_id: uuid(fd, "id"), p_decision: text(fd, "decision", { max: 20 }), p_note: optional(fd, "note", 2000) ?? "", p_expected: expected(fd),
+    p_id: uuid(fd, "id"), p_decision: decisionOf(fd, ["approved", "returned", "rejected"], "Choose approve, send back or reject."), p_note: optional(fd, "note", 2000) ?? "", p_expected: expected(fd),
   }), "Decision saved.");
 
 export const markReimbursed = async (_: ActionResult, fd: FormData): Promise<ActionResult> =>
