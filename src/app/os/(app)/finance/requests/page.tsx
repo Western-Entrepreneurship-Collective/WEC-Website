@@ -36,7 +36,9 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
 
   const rows = all.filter(r => (!event || r.event_id === event) && show.match(r)).sort((a, b) => sort.compare(a, b, eventName));
   const numbers = event ? (await rpc<Numbers[]>("event_finance", { p_event: event }))[0] ?? null : null;
-  const groups = sort.key === "event" ? [...Map.groupBy(rows, r => r.event_id)] : [];
+  const grouped = new Map<string, RequestRow[]>();
+  if (sort.key === "event") for (const r of rows) grouped.set(r.event_id, [...(grouped.get(r.event_id) ?? []), r]);
+  const groups = [...grouped];
   const list = (items: RequestRow[]) => <RequestList rows={items} eventName={eventName} personName={personName} empty="" showEvent={sort.key !== "event"} />;
 
   return (

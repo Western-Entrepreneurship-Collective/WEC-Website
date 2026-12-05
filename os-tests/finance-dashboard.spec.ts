@@ -76,7 +76,7 @@ test("the overview counts what is outstanding and links into the filtered list",
   await page.locator(".os-fin-tile", { hasText: "Receipts missing" }).click();
   await expect(page).toHaveURL(/\/os\/finance\/requests\?show=noreceipt$/);
   await expect(page.locator("select[name=show]")).toHaveValue("noreceipt");
-  expect(await titles(page)).toContain("Alpha to pay");
+  await expect.poll(() => titles(page)).toContain("Alpha to pay");
   expect(await titles(page)).not.toContain("Alpha submitted");
 });
 
@@ -94,9 +94,11 @@ test("the overview shows the year's numbers, what is over budget and each event'
   await expect(row("Dash alpha night")).toContainText("$400.00 spent of $1,000.00");
   await expect(row("Dash alpha night")).not.toContainText("Over budget");
   await expect(row("Dash beta night")).toContainText("$0.00 spent of $100.00");
-  await expect(row("Dash beta night")).toContainText("$150.00 approved");
+  await expect(row("Dash beta night")).not.toContainText(" left");
+  await expect(row("Dash alpha night")).toContainText(" left");
   await expect(row("Dash beta night")).toContainText("Over budget by $50.00");
   await expect(row("Dash gamma night")).toContainText("No budget set");
+  await expect(row("Dash empty night").getByRole("link")).toHaveCount(0);
   await expect(row("Dash alpha night").getByRole("link", { name: "Dash alpha night" })).toHaveAttribute("href", `/os/finance/requests?event=${alpha}`);
 });
 
@@ -108,7 +110,7 @@ test("the requests page filters by event, and shows that event's numbers", async
   await page.locator("select[name=event]").selectOption({ label: "Dash alpha night" });
   await page.getByRole("button", { name: "Show" }).click();
   await expect(page).toHaveURL(new RegExp(`event=${alpha}`));
-  expect((await titles(page)).sort()).toEqual(["Alpha approved", "Alpha paid", "Alpha requested", "Alpha submitted", "Alpha to pay", "Alpha turned down"]);
+  await expect.poll(async () => (await titles(page)).sort()).toEqual(["Alpha approved", "Alpha paid", "Alpha requested", "Alpha submitted", "Alpha to pay", "Alpha turned down"]);
   await expect(page.getByRole("status")).toHaveText("6 requests, $850.00 in total");
   await expect(page.getByRole("heading", { name: "Dash alpha night" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open the event page" })).toHaveAttribute("href", `/os/events/${alpha}`);
@@ -119,7 +121,7 @@ test("the requests page filters by event, and shows that event's numbers", async
   await expect(page.getByRole("link", { name: "Clear" })).toBeVisible();
 
   await page.goto("/os/finance/requests?event=" + beta);
-  expect(await titles(page)).toEqual(["Beta extra", "Beta deposit"]);
+  await expect.poll(() => titles(page)).toEqual(["Beta extra", "Beta deposit"]);
 });
 
 test("status filters pick the right requests", async ({ page }) => {
@@ -136,7 +138,7 @@ test("status filters pick the right requests", async ({ page }) => {
   };
   for (const [show, items] of Object.entries(expected)) {
     await page.goto(`/os/finance/requests?event=${alpha}&show=${show}`);
-    expect((await titles(page)).sort(), show).toEqual(items);
+    await expect.poll(async () => (await titles(page)).sort(), show).toEqual(items);
   }
   await page.goto(`/os/finance/requests?event=${alpha}&show=closed`);
   await expect(page.locator("select[name=show]")).toHaveValue("closed");
@@ -156,14 +158,14 @@ test("each sort order, and unknown values fall back", async ({ page }) => {
   };
   for (const [sort, items] of Object.entries(order)) {
     await page.goto(`/os/finance/requests?event=${alpha}&sort=${sort}`);
-    expect(await titles(page), sort).toEqual(items);
+    await expect.poll(() => titles(page), sort).toEqual(items);
   }
   await page.goto(`/os/finance/requests?event=not-an-event&show=nonsense&sort=sideways`);
   await expect(page.locator("select[name=event]")).toHaveValue("");
   await expect(page.locator("select[name=show]")).toHaveValue("all");
   await expect(page.locator("select[name=sort]")).toHaveValue("newest");
   await expect(page.getByRole("status")).toContainText("requests");
-  expect(await titles(page)).toContain("Alpha requested");
+  await expect.poll(() => titles(page)).toContain("Alpha requested");
   await expect(page.getByRole("link", { name: "Clear" })).toHaveCount(0);
 });
 

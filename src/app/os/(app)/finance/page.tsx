@@ -47,6 +47,8 @@ export default async function FinancePage() {
   const toReview = oldestFirst(all.filter(r => r.status === "reimbursement_submitted"));
   const toPay = oldestFirst(all.filter(r => r.status === "reimbursement_approved"));
   const unpaid = unpaidRows(all);
+  // The Requests page only filters by an event that has a request, so an event without one is not a link.
+  const withRequests = new Set(all.map(r => r.event_id));
   const over = overview.filter(r => r.remaining != null && r.remaining < 0);
   const tile = (label: string, count: number, detail: string | null, href: string) => (
     <li><Link className="os-fin-tile" href={href}><span>{label}</span><strong>{count}</strong>{detail ? <small>{detail}</small> : null}</Link></li>
@@ -59,7 +61,7 @@ export default async function FinancePage() {
         <ul className="os-fin-outstanding">
           {tile("Waiting for approval", toApprove.length, `${formatMoney(toApprove.reduce((n, r) => n + Number(r.estimated_amount), 0))} asked for`, requestsHref({ show: "requested" }))}
           {tile("Approved, not paid back yet", unpaid.length, `${formatMoney(unpaid.reduce((n, r) => n + owed(r), 0))} to pay back`, requestsHref({ show: "unpaid" }))}
-          {tile("Receipts missing", countNoReceipt(all), null, requestsHref({ show: "noreceipt" }))}
+          {tile("Receipts missing", countNoReceipt(all), "on reimbursements not paid back yet", requestsHref({ show: "noreceipt" }))}
         </ul>
       </Section>
       <section className="os-fin-queues" aria-labelledby="fin-waiting">
@@ -86,7 +88,7 @@ export default async function FinancePage() {
               <ul className="os-fin-list">
                 {over.map(r => (
                   <li key={r.event_id} className="os-fin-row">
-                    <div className="os-fin-main"><Link href={requestsHref({ event: r.event_id })} className="os-fin-title">{r.event_name}</Link></div>
+                    <div className="os-fin-main">{withRequests.has(r.event_id) ? <Link href={requestsHref({ event: r.event_id })} className="os-fin-title">{r.event_name}</Link> : <span className="os-fin-title">{r.event_name}</span>}</div>
                     <p className="os-fin-over">Over budget by {formatMoney(-(r.remaining as number))}</p>
                   </li>
                 ))}
@@ -96,8 +98,8 @@ export default async function FinancePage() {
             <ul className="os-fin-list">
               {overview.map(r => (
                 <li key={r.event_id} className="os-fin-row os-fin-eventrow">
-                  <Link href={requestsHref({ event: r.event_id })} className="os-fin-title">{r.event_name}</Link>
-                  <BudgetLine spent={Number(r.spent)} approved={Number(r.approved)} budget={r.budget} remaining={r.remaining} />
+                  {withRequests.has(r.event_id) ? <Link href={requestsHref({ event: r.event_id })} className="os-fin-title">{r.event_name}</Link> : <span className="os-fin-title">{r.event_name}</span>}
+                  <BudgetLine spent={Number(r.spent)} budget={r.budget == null ? null : Number(r.budget)} remaining={r.remaining == null ? null : Number(r.remaining)} />
                 </li>
               ))}
             </ul>

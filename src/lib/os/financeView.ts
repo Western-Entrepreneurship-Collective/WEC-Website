@@ -30,7 +30,7 @@ export const SHOWS = [
   { key: "topay", label: "To pay back", match: (r: RequestRow) => r.status === "reimbursement_approved" },
   { key: "paid", label: "Paid back", match: (r: RequestRow) => r.status === "reimbursed" },
   { key: "closed", label: "Turned down or withdrawn", match: (r: RequestRow) => CLOSED.includes(r.status) },
-  { key: "noreceipt", label: "Receipt missing", match: noReceipt },
+  { key: "noreceipt", label: "Receipt missing, not paid back yet", match: noReceipt },
 ];
 
 const value = (r: RequestRow) => Number(amountOf(r).value ?? 0);
