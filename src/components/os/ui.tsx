@@ -3,9 +3,9 @@ import { dueText, dueTone, formatDue, label, shortDue } from "@/lib/os/format";
 import { TaskTick } from "./TaskTick";
 import type { Task } from "@/lib/os/types";
 
-export function Page({ title, eyebrow, subtitle, actions, children }: { title: string; eyebrow?: string; subtitle?: string; actions?: React.ReactNode; children: React.ReactNode }) {
+export function Page({ title, eyebrow, subtitle, actions, children, className }: { title: string; eyebrow?: string; subtitle?: string; actions?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <div className="os-page">
+    <div className={className ? `os-page ${className}` : "os-page"}>
       <header className="os-page-head">
         <div>
           {eyebrow ? <p className="os-eyebrow">{eyebrow}</p> : null}
@@ -51,6 +51,7 @@ export const Empty = ({ children }: { children: React.ReactNode }) => <p classNa
 const TONES: Record<string, string> = {
   done: "good", completed: "good", approved: "good", accepted: "good", published: "good", active: "info", in_progress: "info", planning: "info", submitted: "warn", pending: "warn",
   clarification_requested: "warn", changes_requested: "warn", revisions_requested: "warn", invited: "warn", on_hold: "warn", blocked: "bad", rejected: "bad", declined: "bad", failed: "bad", dead: "bad", urgent: "bad", high: "warn",
+  requested: "warn", reimbursement_submitted: "warn", reimbursement_returned: "warn", reimbursement_approved: "info", reimbursement_rejected: "bad", reimbursed: "good",
 };
 export const Pill = ({ value }: { value: string | null | undefined }) => (value ? <span className={`os-pill os-tone-${TONES[value] ?? "plain"}`}>{label(value)}</span> : null);
 

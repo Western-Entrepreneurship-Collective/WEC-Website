@@ -103,7 +103,10 @@ begin
   get diagnostics n = row_count;
   raise notice 'rep_slots: % slots added', n;
   -- Fail the whole push rather than open a booking page with no times on it.
-  if (select count(distinct interviewer_id) from hiring.rep_slots) < 2 then
+  -- A database with no accounts at all (a fresh local or test stack, before its
+  -- seed) has nobody to book with, so there is nothing to fail.
+  if exists (select 1 from os.executives)
+     and (select count(distinct interviewer_id) from hiring.rep_slots) < 2 then
     raise exception 'rep_slots: expected slots for both VP Finance and VP Operations (active, on the reviewer list); found % interviewer(s). Nothing was applied.',
       (select count(distinct interviewer_id) from hiring.rep_slots);
   end if;

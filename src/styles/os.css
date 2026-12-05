@@ -108,6 +108,7 @@ a.os-stat:hover { border-color: var(--purple); }
 .os-table th { text-align: left; font-weight: 500; font-size: 12px; color: var(--muted); padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .os-table td { padding: 8px 10px 8px 0; border-bottom: 1px solid #f0edf3; vertical-align: top; }
 .os-matrix td:not(:first-child), .os-matrix th:not(:first-child) { text-align: center; }
+.os-matrix-fixed { position: sticky; left: 0; max-width: min(40rem, calc(100vw - 6rem)); }
 .os-matrix .os-tick { margin: 0 auto; display: block; }
 .os-dl { display: grid; gap: 6px; margin: 0; }
 .os-dl > div { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 10px; }

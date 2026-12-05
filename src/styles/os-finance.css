@@ -1,0 +1,97 @@
+/* Finance: requests, the numbers for an event, and the budget page. Every list is a stack
+   of cards, so nothing scrolls sideways at 375px, and every control is 44px tall. */
+
+.os-fin-page { gap: 18px; }
+.os-fin-head { display: grid; gap: 8px; }
+.os-fin-head h1 { font-family: var(--display); font-weight: 500; font-size: clamp(24px, 3vw, 32px); letter-spacing: -.03em; line-height: 1.15; color: #1e1626; overflow-wrap: anywhere; }
+
+/* A list of requests */
+.os-fin-list { display: grid; gap: 10px; }
+.os-fin-row { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; background: var(--white); border: 1px solid #e6e2ea; border-radius: 12px; padding: 12px 16px; }
+.os-fin-row:hover { border-color: var(--purple); }
+.os-fin-main { display: grid; gap: 2px; flex: 1 1 260px; min-width: 0; }
+.os-fin-main p { margin: 0; overflow-wrap: anywhere; }
+.os-fin-title { display: flex; align-items: center; min-height: 44px; color: var(--ink, #231a2e); font-weight: 600; font-size: 15px; text-decoration: none; overflow-wrap: anywhere; }
+.os-fin-title:hover { color: var(--purple); text-decoration: underline; }
+.os-fin-row .os-fin-title::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.os-fin-side { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; }
+.os-fin-amount { display: grid; justify-items: end; line-height: 1.2; }
+.os-fin-amount small { color: var(--muted); font-size: 12px; }
+.os-fin-amount strong { font-weight: 600; font-variant-numeric: tabular-nums; font-size: 15px; }
+
+/* An event's numbers */
+.os-fin-numbers { display: grid; gap: 10px; }
+.os-fin-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0; }
+.os-fin-tiles > div { display: grid; gap: 2px; align-content: start; background: #f1ecf7; color: #3d1d5c; border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.os-fin-tiles > div.is-empty { background: #f6f4f8; color: var(--muted); }
+.os-fin-tiles dt { font-size: 12.5px; color: #3f3849; }
+.os-fin-tiles dd { margin: 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.os-fin-tiles .is-empty dd { font-size: 15px; font-weight: 500; }
+.os-fin-help { max-width: 70ch; }
+.os-fin-numbers p { margin: 0; }
+
+/* The budget page */
+.os-fin-events { display: grid; gap: 12px; }
+.os-fin-event { gap: 12px; }
+.os-fin-event-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.os-fin-event-head .os-fin-title { flex: 1 1 220px; }
+
+/* A decision */
+.os-fin-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.os-fin-compare > div { display: grid; gap: 2px; background: #f1ecf7; border-radius: 12px; padding: 12px 14px; }
+.os-fin-compare > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.os-fin-compare dt { font-size: 12.5px; color: #3f3849; }
+.os-fin-compare dd { margin: 0; overflow-wrap: anywhere; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.os-fin-flag { margin: 0; }
+
+/* Receipts */
+.os-fin-files { display: grid; }
+.os-fin-files > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 4px 0; border-bottom: 1px solid #f0edf3; }
+.os-fin-files > li:last-child { border-bottom: 0; }
+.os-fin-files a { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; min-width: 0; }
+
+/* Budget form on the event page */
+.os-fin-budget-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+
+/* Forms: tall enough to tap, text big enough that a phone does not zoom in. */
+.os-fin .os-btn, .os-fin .os-upload { min-height: 44px; box-sizing: border-box; }
+.os-fin .os-field input, .os-fin .os-field select { min-height: 44px; box-sizing: border-box; font-size: 16px; }
+.os-fin .os-field textarea { box-sizing: border-box; font-size: 16px; }
+.os-fin .os-dialog { width: min(420px, calc(100vw - 32px)); box-sizing: border-box; }
+.os-fin .os-crumbs a { display: inline-flex; align-items: center; min-height: 44px; }
+.os-fin .os-link-btn { min-height: 44px; display: inline-flex; align-items: center; }
+
+@media (max-width: 640px) {
+  .os-fin-row { padding: 6px 14px 12px; }
+  .os-fin-side { flex: 1 1 100%; justify-content: space-between; }
+  .os-fin-amount { justify-items: start; }
+  .os-fin-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .os-fin .os-row.os-wrap > .os-btn, .os-fin .os-row.os-wrap > form { flex: 1 1 100%; }
+  .os-fin .os-row.os-wrap > form .os-btn { width: 100%; }
+}
+.os-fin-head .os-link { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* The VP Finance's tabs, outstanding tiles, filter form and per-event rows */
+.os-fin .os-tabs a { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 14px; font-size: 14px; }
+.os-fin-outstanding { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.os-fin-tile { display: grid; gap: 2px; align-content: start; min-height: 44px; box-sizing: border-box; height: 100%; background: #f1ecf7; color: #3d1d5c; border-radius: 12px; padding: 12px 14px; text-decoration: none; }
+.os-fin-tile:hover { outline: 1px solid var(--purple); }
+.os-fin-tile span { font-size: 12.5px; color: #3f3849; }
+.os-fin-tile strong { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.os-fin-tile small { font-size: 13px; color: #3f3849; overflow-wrap: anywhere; }
+.os-fin-queues { display: grid; gap: 16px; }
+.os-fin-parent { font-size: 20px; letter-spacing: -.015em; color: var(--ink); }
+.os-fin-sub { font-size: 15px; font-weight: 600; margin: 8px 0 0; color: var(--ink); }
+.os-fin-over { margin: 0; color: #a3261c; font-weight: 600; font-variant-numeric: tabular-nums; }
+.os-fin-eventrow { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+.os-fin-budgetline { display: grid; gap: 4px; padding-bottom: 4px; }
+.os-fin-budgetline p { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.os-fin-seelink { display: inline-flex; align-items: center; min-height: 44px; justify-self: start; }
+.os-fin-filter { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: end; }
+.os-fin-filter-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.os-fin-result { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 640px) {
+  .os-fin-filter-actions .os-btn { flex: 1 1 0; justify-content: center; }
+}
+.os-fin .os-tabs { overflow-y: hidden; }

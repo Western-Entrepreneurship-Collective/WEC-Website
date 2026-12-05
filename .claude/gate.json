@@ -1,0 +1,20 @@
+{
+  "steps": [
+    { "name": "lint", "run": "npm run lint" },
+    { "name": "typecheck", "run": "npm run typecheck" },
+    { "name": "build", "run": "npm run build" },
+    { "name": "local database", "run": "npx supabase start" },
+    { "name": "database tests", "run": "npm run test:db" },
+    { "name": "os tests", "run": "npm run test:os" }
+  ],
+  "local": [],
+  "rules": [
+    "Never run migrations or tests against the live Supabase project: local stack only (os-tests/support/local.ts refuses any other host).",
+    "Never merge and never push to main: open a PR into main and stop. Abdus approves and merges.",
+    "The repository is public: no real names, emails, secrets or finance data in code, seeds, tests or screenshots.",
+    "End every migration that adds functions with: revoke execute on all functions in schema api, private from public;",
+    "Don't edit existing tests or supabase/tests/00_lockdown.sql to get through the gate.",
+    "QA also checks changed pages at 375px and 390px wide: no sideways scroll, tap targets of at least 44px, nothing hover-only."
+  ],
+  "tries": 5
+}

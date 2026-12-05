@@ -1,5 +1,9 @@
 const TZ = "America/Toronto";
 
+const CAD = new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" });
+/** Dollars and cents, always in Canadian dollars. */
+export const formatMoney = (v: number | string | null | undefined) => (v == null || v === "" ? "None" : CAD.format(Number(v)));
+
 export const formatDate = (v: string | null | undefined) =>
   v ? new Intl.DateTimeFormat("en-CA", { timeZone: v.length === 10 ? "UTC" : TZ, month: "short", day: "numeric", year: "numeric" }).format(new Date(v)) : "No date";
 
@@ -83,6 +87,8 @@ const LABELS: Record<string, string> = {
   draft: "Draft", changes_requested: "Changes requested", rejected: "Rejected", approved: "Approved", completed: "Completed", archived: "Archived", planning: "Planning", active: "Active", on_hold: "On hold",
   not_required: "No approval needed", behind: "Behind", on_track: "On track", not_started: "Not started", needs_lead: "Needs a lead", published: "Published", superseded: "Superseded", open: "Open", low: "Low", normal: "Normal", high: "High", urgent: "Urgent", running: "Running", succeeded: "Succeeded", failed: "Failed", dead: "Failed for good", skipped: "Skipped", invited: "Invited", deactivated: "Deactivated",
   EVENT: "Event project", GLOBAL: "Shared project", INTERNAL: "Team project",
+  requested: "Waiting for approval", withdrawn: "Withdrawn", reimbursement_submitted: "Reimbursement sent", reimbursement_returned: "Sent back",
+  reimbursement_approved: "Reimbursement approved", reimbursement_rejected: "Reimbursement rejected", reimbursed: "Paid back",
 };
 export const label = (v: string | null | undefined) => (v ? LABELS[v] ?? v.replace(/_/g, " ") : "");
 
@@ -111,3 +117,6 @@ export function entityHref(type: string, id: string | null) {
     default: return null;
   }
 }
+
+// Today's date in Toronto, as yyyy-mm-dd: the latest day a purchase can be dated.
+export const todayToronto = () => torontoDateKey(new Date());
