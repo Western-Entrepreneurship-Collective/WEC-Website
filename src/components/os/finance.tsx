@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Empty, Pill } from "@/components/os/ui";
+import { Empty, Meter, Pill, Tabs } from "@/components/os/ui";
 import { formatDate, formatMoney } from "@/lib/os/format";
 import "@/styles/os-finance.css";
 
@@ -7,7 +7,7 @@ export type Numbers = { budget: number | null; estimated_budget: number | null; 
 
 export type RequestRow = {
   id: string; event_id: string; requester_id: string; item: string; status: string; estimated_amount: number; approved_amount: number | null;
-  actual_amount: number | null; payback_amount: number | null; created_at: string; updated_at: string;
+  actual_amount: number | null; payback_amount: number | null; receipt_missing_reason?: string | null; created_at: string; updated_at: string;
 };
 
 const money = (v: number | null) => formatMoney(v);
@@ -63,5 +63,28 @@ export function RequestList({ rows, eventName, personName, empty, showEvent = tr
         );
       })}
     </ul>
+  );
+}
+
+/** The VP Finance's three screens. Anyone else never sees these tabs. */
+export const FinanceTabs = ({ current }: { current: "overview" | "requests" | "budgets" }) => (
+  <Tabs current={current} items={[
+    { key: "overview", href: "/os/finance", label: "Overview" },
+    { key: "requests", href: "/os/finance/requests", label: "Requests" },
+    { key: "budgets", href: "/os/finance/budget", label: "Budgets" },
+  ]} />
+);
+
+/** How much of the budget is spent, in words as well as a bar, so it does not rely on colour. */
+export function BudgetLine({ spent, budget, remaining }: { spent: number; budget: number | null; remaining: number | null }) {
+  if (budget == null) return <p className="os-muted">No budget set</p>;
+  const over = remaining != null && remaining < 0;
+  const share = budget > 0 ? (spent / budget) * 100 : spent > 0 ? 100 : 0;
+  return (
+    <div className="os-fin-budgetline">
+      <p>{money(spent)} spent of {money(budget)}</p>
+      <Meter value={over ? 100 : share} tone={over ? "bad" : undefined} />
+      {over ? <p className="os-fin-over">Over budget by {money(-(remaining as number))}</p> : null}
+    </div>
   );
 }

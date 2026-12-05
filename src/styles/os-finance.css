@@ -70,3 +70,27 @@
   .os-fin .os-row.os-wrap > form .os-btn { width: 100%; }
 }
 .os-fin-head .os-link { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* The VP Finance's tabs, outstanding tiles, filter form and per-event rows */
+.os-fin .os-tabs a { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 14px; font-size: 14px; }
+.os-fin-outstanding { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.os-fin-tile { display: grid; gap: 2px; align-content: start; min-height: 44px; box-sizing: border-box; height: 100%; background: #f1ecf7; color: #3d1d5c; border-radius: 12px; padding: 12px 14px; text-decoration: none; }
+.os-fin-tile:hover { outline: 1px solid var(--purple); }
+.os-fin-tile span { font-size: 12.5px; color: #3f3849; }
+.os-fin-tile strong { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.os-fin-tile small { font-size: 13px; color: #3f3849; overflow-wrap: anywhere; }
+.os-fin-queues { display: grid; gap: 16px; }
+.os-fin-parent { font-size: 20px; letter-spacing: -.015em; color: var(--ink); }
+.os-fin-sub { font-size: 15px; font-weight: 600; margin: 8px 0 0; color: var(--ink); }
+.os-fin-over { margin: 0; color: #a3261c; font-weight: 600; font-variant-numeric: tabular-nums; }
+.os-fin-eventrow { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+.os-fin-budgetline { display: grid; gap: 4px; padding-bottom: 4px; }
+.os-fin-budgetline p { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.os-fin-seelink { display: inline-flex; align-items: center; min-height: 44px; justify-self: start; }
+.os-fin-filter { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: end; }
+.os-fin-filter-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.os-fin-result { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 640px) {
+  .os-fin-filter-actions .os-btn { flex: 1 1 0; justify-content: center; }
+}

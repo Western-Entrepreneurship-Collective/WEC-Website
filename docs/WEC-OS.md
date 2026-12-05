@@ -163,7 +163,13 @@ For an event the numbers are Budget, Waiting for approval, Approved, Spent, Paid
 
 **Budget warning.** On a request waiting for approval, the VP Finance (only `finance.manage` sees it, from `api.event_finance`) sees a warning, and approval still goes through. If the event has no budget: "This event has no budget set." If the amount asked for is more than Left: "Approving $X takes this event $Y over its budget of $Z." It uses the amount asked for, since the approved amount can be edited. Exactly on budget gives no warning.
 
-The screens are Expenses (`/os/finance`), the request form (`/os/finance/new`), a request (`/os/finance/[id]`), Budgets for the school year (`/os/finance/budget`, VP Finance only, which lists the events the viewer can read, so a new event appears once it is approved) and the Budget and expenses section of the event page, which shows only what the viewer may see.
+The screens are the request form (`/os/finance/new`), a request (`/os/finance/[id]`) and the Budget and expenses section of the event page, which shows only what the viewer may see. Expenses (`/os/finance`) is each person's own requests, and for the VP Finance it has three tabs, none of them visible to anyone else:
+
+- **Overview** (`/os/finance`). Outstanding: tiles for requests waiting for approval, approved but not paid back yet (what is still owed), and receipts missing, each linking to the matching list. Then Waiting on you, the three queues oldest first. Then How finance is doing for the current school year: the totals, the events that are over budget, and a spending bar for every event.
+- **Requests** (`/os/finance/requests`). Every request, filtered by event and status and sorted by date, amount or event, with a count and a total. Picking one event also shows that event's numbers. The filters are a plain form and the choices are in the address, so a view can be shared.
+- **Budgets** (`/os/finance/budget`, lists the events the viewer can read, so a new event appears once it is approved). The numbers for each event in a school year, sorted by date, name, most spent or least left, with a link to that event's expenses.
+
+All three work from the same request rows and `api.finance_overview`, so there is nothing extra to keep in step in the database.
 
 ## The year-end transition
 

@@ -18,7 +18,7 @@ type Stage = "requested" | "approved" | "reimbursement_submitted" | "reimburseme
 const ORDER: Stage[] = ["requested", "approved", "reimbursement_submitted", "reimbursement_approved", "reimbursed"];
 
 /** A request written straight into the database at a given step, for screens that only need to be looked at. */
-export async function seedRequest(event: string, by: string, item: string, estimate: number, stage: Stage, opts: { approved?: number; actual?: number; boughtDaysAgo?: number; noReceiptReason?: string } = {}) {
+export async function seedRequest(event: string, by: string, item: string, estimate: number, stage: Stage, opts: { approved?: number; actual?: number; boughtDaysAgo?: number; noReceiptReason?: string | null } = {}) {
   const at = (s: Stage) => ORDER.indexOf(stage) >= ORDER.indexOf(s);
   const approved = opts.approved ?? estimate;
   const vp = exec("vp.finance@wec.test");
@@ -26,7 +26,7 @@ export async function seedRequest(event: string, by: string, item: string, estim
       approved_amount, decided_by, decided_at, actual_amount, purchased_on, receipt_missing_reason, reimbursement_submitted_at, reimbursement_decided_by, reimbursement_decided_at, paid_by, paid_at)
     values ('${event}', ${exec(by)}, '${item}', ${estimate}, '${stage}',
       ${at("approved") ? approved : "null"}, ${at("approved") ? vp : "null"}, ${at("approved") ? "now() - interval '3 days'" : "null"},
-      ${at("reimbursement_submitted") ? opts.actual ?? approved : "null"}, ${at("reimbursement_submitted") ? `current_date - ${opts.boughtDaysAgo ?? 1}` : "null"}, ${at("reimbursement_submitted") ? `'${opts.noReceiptReason ?? "Paid cash at the market, no receipt"}'` : "null"}, ${at("reimbursement_submitted") ? "now() - interval '1 day'" : "null"},
+      ${at("reimbursement_submitted") ? opts.actual ?? approved : "null"}, ${at("reimbursement_submitted") ? `current_date - ${opts.boughtDaysAgo ?? 1}` : "null"}, ${at("reimbursement_submitted") ? opts.noReceiptReason === null ? "null" : `'${opts.noReceiptReason ?? "Paid cash at the market, no receipt"}'` : "null"}, ${at("reimbursement_submitted") ? "now() - interval '1 day'" : "null"},
       ${at("reimbursement_approved") ? vp : "null"}, ${at("reimbursement_approved") ? "now()" : "null"},
       ${at("reimbursed") ? vp : "null"}, ${at("reimbursed") ? "now()" : "null"}) returning id`));
   await dbQuery(`insert into os.expense_history (request_id, action, actor_id, amount) values ('${id}', 'requested', ${exec(by)}, ${estimate})`);
