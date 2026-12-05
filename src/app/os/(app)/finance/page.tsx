@@ -97,7 +97,7 @@ export default async function FinancePage() {
               {overview.map(r => (
                 <li key={r.event_id} className="os-fin-row os-fin-eventrow">
                   <Link href={requestsHref({ event: r.event_id })} className="os-fin-title">{r.event_name}</Link>
-                  <BudgetLine spent={Number(r.spent)} budget={r.budget} remaining={r.remaining} />
+                  <BudgetLine spent={Number(r.spent)} approved={Number(r.approved)} budget={r.budget} remaining={r.remaining} />
                 </li>
               ))}
             </ul>

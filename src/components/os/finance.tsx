@@ -75,14 +75,14 @@ export const FinanceTabs = ({ current }: { current: "overview" | "requests" | "b
   ]} />
 );
 
-/** How much of the budget is spent, in words as well as a bar, so it does not rely on colour. */
-export function BudgetLine({ spent, budget, remaining }: { spent: number; budget: number | null; remaining: number | null }) {
+/** Spending against the budget, in words as well as a bar, so it does not rely on colour. The bar follows approved money, which is what Left and "over budget" count. */
+export function BudgetLine({ spent, approved, budget, remaining }: { spent: number; approved: number; budget: number | null; remaining: number | null }) {
   if (budget == null) return <p className="os-muted">No budget set</p>;
   const over = remaining != null && remaining < 0;
-  const share = budget > 0 ? (spent / budget) * 100 : spent > 0 ? 100 : 0;
+  const share = budget > 0 ? (approved / budget) * 100 : approved > 0 ? 100 : 0;
   return (
     <div className="os-fin-budgetline">
-      <p>{money(spent)} spent of {money(budget)}</p>
+      <p>{money(spent)} spent of {money(budget)}{approved > spent ? <span className="os-muted">, {money(approved)} approved</span> : null}</p>
       <Meter value={over ? 100 : share} tone={over ? "bad" : undefined} />
       {over ? <p className="os-fin-over">Over budget by {money(-(remaining as number))}</p> : null}
     </div>

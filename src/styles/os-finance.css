@@ -94,3 +94,4 @@
 @media (max-width: 640px) {
   .os-fin-filter-actions .os-btn { flex: 1 1 0; justify-content: center; }
 }
+.os-fin .os-tabs { overflow-y: hidden; }

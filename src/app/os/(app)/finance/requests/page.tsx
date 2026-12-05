@@ -40,7 +40,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
   const list = (items: RequestRow[]) => <RequestList rows={items} eventName={eventName} personName={personName} empty="" showEvent={sort.key !== "event"} />;
 
   return (
-    <Page className="os-fin" title="Expenses" subtitle="Every request, for any event." actions={<Link className="os-btn os-btn-primary" href="/os/finance/new">Request an expense</Link>}>
+    <Page className="os-fin" title="Expenses" subtitle="Every request, for any event.">
       <FinanceTabs current="requests" />
       <form method="get" action="/os/finance/requests" className="os-panel os-fin-filter" aria-label="Filter requests">
         <label className="os-field"><span>Event</span>

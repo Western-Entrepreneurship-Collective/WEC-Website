@@ -37,16 +37,11 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
   }
 
   return (
-    <Page className="os-fin" title="Budgets" eyebrow="Expenses" subtitle="What each event has to spend, and where it stands.">
+    <Page className="os-fin" title="Expenses" subtitle="What each event has to spend, and where it stands.">
       <FinanceTabs current="budgets" />
       {list.length > 1 ? (
         <nav className="os-overview-filter" aria-label="School year">
           {list.map(y => <Link key={y.id} href={link(y.id, sort.key)} aria-current={y.id === picked?.id ? "page" : undefined}>{y.label}</Link>)}
-        </nav>
-      ) : null}
-      {rows.length > 1 ? (
-        <nav className="os-overview-filter" aria-label="Sort events">
-          {SORTS.map(x => <Link key={x.key} href={link(picked?.id, x.key)} aria-current={x.key === sort.key ? "page" : undefined}>{x.label}</Link>)}
         </nav>
       ) : null}
       {rows.length === 0 ? <Empty>No events in {picked?.label ?? "this school year"} yet. An event appears here once it is approved. Set its budget from the event page.</Empty> : (
@@ -58,6 +53,11 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
             </section>
           </Section>
           <Section title="Each event">
+            {rows.length > 1 ? (
+              <nav className="os-overview-filter" aria-label="Sort events">
+                {SORTS.map(x => <Link key={x.key} href={link(picked?.id, x.key)} aria-current={x.key === sort.key ? "page" : undefined}>{x.label}</Link>)}
+              </nav>
+            ) : null}
             <ul className="os-fin-events">
               {rows.map(r => (
                 <li key={r.event_id} className="os-panel os-fin-event">

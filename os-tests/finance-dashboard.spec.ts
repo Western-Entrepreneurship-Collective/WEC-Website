@@ -94,6 +94,7 @@ test("the overview shows the year's numbers, what is over budget and each event'
   await expect(row("Dash alpha night")).toContainText("$400.00 spent of $1,000.00");
   await expect(row("Dash alpha night")).not.toContainText("Over budget");
   await expect(row("Dash beta night")).toContainText("$0.00 spent of $100.00");
+  await expect(row("Dash beta night")).toContainText("$150.00 approved");
   await expect(row("Dash beta night")).toContainText("Over budget by $50.00");
   await expect(row("Dash gamma night")).toContainText("No budget set");
   await expect(row("Dash alpha night").getByRole("link", { name: "Dash alpha night" })).toHaveAttribute("href", `/os/finance/requests?event=${alpha}`);
