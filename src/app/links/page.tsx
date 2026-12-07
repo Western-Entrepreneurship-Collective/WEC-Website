@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { Arrow, Logo } from "@/components/graphics/DraftGraphics";
 import { contactEmail } from "@/data/siteContent";
-import { EXEC_APPLICATIONS_PATH, MEMBER_APPLY_PATH, REP_APPLICATIONS_PATH } from "@/lib/applyRoutes";
+import { CONTENT_APPLICATIONS_PATH, EXEC_APPLICATIONS_PATH, MEMBER_APPLY_PATH, REP_APPLICATIONS_PATH } from "@/lib/applyRoutes";
 import { PRIVACY_PATH } from "@/lib/privacy";
 import { nextPublicEvent, openRoles } from "@/lib/linksServer";
 import "@/styles/links.css";
@@ -17,7 +17,7 @@ import "@/styles/links.css";
  * Rows that depend on something switch themselves:
  *   Next event  shows the next approved event that has a registration link
  *               (set on the event page in WEC OS). None, no row.
- *   Open roles  read WEC_REP_APPLICATIONS and WEC_EXEC_APPLICATIONS, the same
+ *   Open roles  read WEC_REP_APPLICATIONS, WEC_CONTENT_APPLICATIONS and WEC_EXEC_APPLICATIONS, the same
  *               switches the forms read. Both off, no row.
  *   Contact     needs NEXT_PUBLIC_WEC_CONTACT_EMAIL, like every other page.
  *
@@ -98,6 +98,17 @@ export default async function LinksPage() {
                 <span className="links-label">Open role</span>
                 <span className="links-title">Become a First Year Rep</span>
                 <span className="links-note">For first-year Western students. About 10 minutes.</span>
+                <span className="links-go" aria-hidden="true"><Arrow diagonal /></span>
+              </Link>
+            </li>
+          ) : null}
+
+          {roles.content ? (
+            <li>
+              <Link className="links-row" href={CONTENT_APPLICATIONS_PATH}>
+                <span className="links-label">Open role</span>
+                <span className="links-title">Join the Content team</span>
+                <span className="links-note">Posts, videos and design. About 10 minutes.</span>
                 <span className="links-go" aria-hidden="true"><Arrow diagonal /></span>
               </Link>
             </li>

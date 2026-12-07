@@ -65,6 +65,13 @@ export default function PrivacyPage() {
           <li>Your introduction and answers</li>
           <li>Links you choose to share: LinkedIn, portfolio, resume</li>
         </ul>
+        <h3>When you apply to the Content team</h3>
+        <ul>
+          <li>Your name and Western email</li>
+          <li>Your program and year</li>
+          <li>Your answers to our questions</li>
+          <li>Your resume, as a PDF file</li>
+        </ul>
         <h3>If you are a WEC executive with a WEC OS account</h3>
         <ul>
           <li>Your name, email and position</li>
@@ -83,7 +90,7 @@ export default function PrivacyPage() {
         <h2>Why we collect it</h2>
         <ul>
           <li>To add you as a member and contact you about WEC.</li>
-          <li>To review your executive application and contact you about it.</li>
+          <li>To review your executive or team application and contact you about it.</li>
           <li>To run the club&apos;s executive work in WEC OS, if you have an account.</li>
           <li>Nothing else.</li>
         </ul>
@@ -101,12 +108,14 @@ export default function PrivacyPage() {
           <li>Executive applications are sent to Google Forms and stored in Google Sheets.</li>
           <li>Google may store this information outside Canada.</li>
           <li>WEC OS data is stored with Supabase, in the United States.</li>
+          <li>Content team applications and resumes are stored with Supabase, in the United States, in private storage that is never public.</li>
           <li>WEC OS notification and account emails, such as password resets, are sent through Resend, which may process your email address outside Canada.</li>
         </ul>
 
         <h2>How long we keep it</h2>
         <ul>
           <li><strong>Executive applications:</strong> deleted when that hiring round is finished.</li>
+          <li><strong>Content team applications and resumes:</strong> deleted when that hiring round is finished.</li>
           <li><strong>Members:</strong> kept for the school year. At the end of each year we email you to renew. If you renew, you stay a member. If you do not, we delete your information.</li>
           <li><strong>WEC OS:</strong> your account is closed when you leave your position. Your name stays on the work you did, because those records carry the club from one year to the next. Ask us if you want something removed.</li>
         </ul>
