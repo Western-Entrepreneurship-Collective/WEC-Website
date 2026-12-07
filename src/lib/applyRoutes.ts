@@ -10,7 +10,7 @@
  *
  * ⛔ In the App Router a folder's name IS the URL, so each constant must match
  * its folder:
- *   APPLY_PATH             → src/app/apply/             (the chooser)
+ *   APPLY_PATH             → src/app/apply/             (retired, forwards to /links)
  *   MEMBER_APPLY_PATH      → src/app/apply/member/      (the member sign up)
  *   EXEC_APPLICATIONS_PATH → src/app/apply/executives/  (closed: redirects to /apply)
  *   EXEC_APPLICATIONS_API  → src/app/api/exec-applications/
@@ -24,12 +24,15 @@
  * ⛔ MEMBER_APPLY_PATH and /api/join belong to the member sign up. The exec
  * flow never reads, posts to or changes either of them.
  *
- * Every "Join WEC" call to action points at MEMBER_APPLY_PATH, not at
- * APPLY_PATH: someone tapping Join has already chosen, and a chooser in front
- * of them would be one more tap at a booth on bad wifi. APPLY_PATH is for
- * people who arrive without having chosen.
+ * Since 7 Dec 2026 every "Join WEC" call to action points at LINKS_PATH, the
+ * one page with joining, open roles, the next event and socials. APPLY_PATH
+ * (the old chooser) is retired and forwards to LINKS_PATH, so printed and
+ * shared /apply links keep working.
  */
 export const APPLY_PATH = "/apply";
+// joinwec.ca/links: every "Join WEC" button lands here (his order, 7 Dec 2026),
+// and /apply now forwards here too.
+export const LINKS_PATH = "/links";
 export const MEMBER_APPLY_PATH = "/apply/member";
 export const EXEC_APPLICATIONS_PATH = "/apply/executives";
 export const EXEC_APPLICATIONS_API = "/api/exec-applications";
