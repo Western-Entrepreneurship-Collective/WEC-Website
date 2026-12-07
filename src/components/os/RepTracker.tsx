@@ -199,7 +199,7 @@ export function SendOrder({ tracker }: { tracker: RepTracker }) {
     return <p className="os-note os-rep-warn" role="alert"><strong>Hold the &quot;not selected&quot; emails.</strong> {picks.length} picked {picks.length === 1 ? "person has" : "people have"} not accepted yet. If one declines, the next person on the waitlist must not have been turned down already.</p>;
   }
   if (picks.length) {
-    return <p className="os-note">Offers go out first. Send &quot;not selected&quot; emails only after everyone picked has accepted.</p>;
+    return <p className="os-note">Offers go out first. Send &quot;not selected&quot; emails only after everyone picked has accepted. Setting a decision to Accepted hands that rep to the VP Operations to onboard.</p>;
   }
   return null;
 }

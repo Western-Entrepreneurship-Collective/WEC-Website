@@ -116,6 +116,7 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Executive applications:</strong> deleted when that hiring round is finished.</li>
           <li><strong>Content team applications and resumes:</strong> deleted when that hiring round is finished.</li>
+          <li><strong>If you are hired:</strong> we keep only your name, your Western email and the role you were hired for, so we can onboard you. The rest of your application is still deleted with the round. We remove this once you are set up.</li>
           <li><strong>Members:</strong> kept for the school year. At the end of each year we email you to renew. If you renew, you stay a member. If you do not, we delete your information.</li>
           <li><strong>WEC OS:</strong> your account is closed when you leave your position. Your name stays on the work you did, because those records carry the club from one year to the next. Ask us if you want something removed.</li>
         </ul>
