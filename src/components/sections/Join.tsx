@@ -7,7 +7,7 @@ import { contactEmail, destinations, googleForm, siteContent as c } from "@/data
 import { JoinFragments } from "@/components/graphics/StoryLayers";
 import { Spark } from "@/components/graphics/StudioGraphics";
 import Link from "next/link";
-import { APPLY_PATH, REP_APPLICATIONS_PATH } from "@/lib/applyRoutes";
+import { LINKS_PATH, REP_APPLICATIONS_PATH } from "@/lib/applyRoutes";
 import { PRIVACY_PATH } from "@/lib/privacy";
 
 function DestinationAction({ kind }: { kind: "join" | "events" }) {
@@ -34,7 +34,7 @@ function DestinationAction({ kind }: { kind: "join" | "events" }) {
   // note on contactEmail in siteContent. The events dialog is untouched,
   // because there is nothing to collect for an event that is not scheduled.
   if (kind === "join" && (googleForm.ok || contactEmail)) {
-    return <Link className={className} href={APPLY_PATH}>{label}<Arrow diagonal /></Link>;
+    return <Link className={className} href={LINKS_PATH}>{label}<Arrow diagonal /></Link>;
   }
 
   function close() { dialogRef.current?.close(); buttonRef.current?.focus(); }
