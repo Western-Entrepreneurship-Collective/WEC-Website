@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ContentDangerZone, ContentList, ContentReviewForm, Rating, ResumeViewer, StatusPill } from "@/components/os/ContentHiring";
 import { Page, Panel, Stat } from "@/components/os/ui";
+import type { ActionResult } from "@/lib/os/types";
 import { CONTENT_STAGES, type ContentFieldId } from "@/lib/contentApplications";
 import {
   CONTENT_HIRING_PATH, torontoDateTime,
@@ -12,7 +13,11 @@ import {
  * The pages in src/app/os/(app)/content-hiring fetch; these only draw.
  */
 
-export function ContentHiringView({ list, base = CONTENT_HIRING_PATH }: { list: ContentListData; base?: string }) {
+export function ContentHiringView({ list, base = CONTENT_HIRING_PATH, demo }: {
+  list: ContentListData; base?: string;
+  // Only the local demo passes these; WEC OS uses the real actions.
+  demo?: { setOpen: (state: ActionResult, fd: FormData) => Promise<ActionResult>; closeRound: (state: ActionResult, fd: FormData) => Promise<ActionResult> };
+}) {
   const n = list.rows.length;
   const count = (f: (r: ContentListData["rows"][number]) => boolean) => list.rows.filter(f).length;
   return (
@@ -26,7 +31,7 @@ export function ContentHiringView({ list, base = CONTENT_HIRING_PATH }: { list: 
           <Stat label="Form" value={list.open ? "Open" : "Closed"} />
         </div>
         <ContentList rows={list.rows} base={base} />
-        <ContentDangerZone open={list.open} count={n} />
+        <ContentDangerZone open={list.open} count={n} setOpenAction={demo?.setOpen} closeAction={demo?.closeRound} />
       </div>
     </Page>
   );
@@ -37,7 +42,11 @@ const COLUMN: Partial<Record<ContentFieldId, keyof ContentApplicationFull>> = {
   westernEmail: "western_email", lowSignups: "low_signups", otherClubs: "other_clubs",
 };
 
-export function ContentApplicantView({ r, resumeSrc, base = CONTENT_HIRING_PATH }: { r: ContentReview; resumeSrc: string; base?: string }) {
+export function ContentApplicantView({ r, resumeSrc, base = CONTENT_HIRING_PATH, reviewAction }: {
+  r: ContentReview; resumeSrc: string; base?: string;
+  // Only the local demo passes this; WEC OS uses the real save.
+  reviewAction?: (state: ActionResult, fd: FormData) => Promise<ActionResult>;
+}) {
   const a = r.application;
   // Every question in the form's own words and order, except the ones in the title.
   const answers = CONTENT_STAGES.flatMap(s => s.qs)
@@ -65,7 +74,7 @@ export function ContentApplicantView({ r, resumeSrc, base = CONTENT_HIRING_PATH 
             </dl>
           </Panel>
           {/* key: a fresh form per applicant, so values never carry over between pages */}
-          <ContentReviewForm key={`${a.id}-${a.reviewed_at}`} a={a} />
+          <ContentReviewForm key={`${a.id}-${a.reviewed_at}`} a={a} action={reviewAction} />
         </div>
         <ResumeViewer src={resumeSrc} name={a.name} />
       </div>

@@ -1,0 +1,11 @@
+/* /os/hires: the onboarding steps on a hire's own page. */
+.os-hire-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.os-hire-step { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; }
+.os-hire-tick {
+  font: inherit; font-weight: 700; width: 32px; height: 32px; border: 2px solid #c9c3d1; background: var(--white);
+  color: var(--white); cursor: pointer; display: grid; place-items: center; line-height: 1;
+}
+.os-hire-tick:hover { border-color: var(--purple); }
+.os-hire-tick.is-on { background: var(--purple); border-color: var(--purple); }
+.os-hire-tick:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.os-hire-tick:disabled { opacity: 0.6; cursor: progress; }

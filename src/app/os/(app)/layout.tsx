@@ -7,6 +7,7 @@ import { supabaseEnv } from "@/lib/os/config";
 import { can, displayName, requireMe } from "@/lib/os/dal";
 import { RpcError, createClient, rpc } from "@/lib/os/supabase";
 import { CONTENT_HIRING_PATH, CONTENT_HIRING_PERMISSION } from "@/lib/contentReview";
+import { HIRES_PATH, HIRES_PERMISSION } from "@/lib/hires";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   if (!supabaseEnv()) redirect("/os/login");
@@ -36,6 +37,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/os/calendar", label: "Calendar" },
     ...(reviewsApplications ? [{ href: "/os/applications", label: "Applications" }] : []),
     ...(contentTab ? [{ href: CONTENT_HIRING_PATH, label: "Content hiring" }] : []),
+    // The VP Operations seat: everyone hired, waiting to be onboarded.
+    ...(can(me, HIRES_PERMISSION) ? [{ href: HIRES_PATH, label: "New hires" }] : []),
     ...(can(me, "overview.view") ? [{ href: "/os/overview", label: "Team overview" }] : []),
     ...(can(me, "members.view") ? [{ href: "/os/members", label: "Members" }] : []),
     ...(me.is_president ? [{ href: "/os/president", label: "All of WEC" }] : []),

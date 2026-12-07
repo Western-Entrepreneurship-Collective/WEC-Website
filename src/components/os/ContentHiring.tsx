@@ -14,6 +14,7 @@ import { ActionForm, SubmitButton } from "@/components/os/ActionForm";
 import { Panel } from "@/components/os/ui";
 import { closeContentRound, saveContentReview, setContentOpen } from "@/lib/os/actions/contentHiring";
 import { toLocalInput } from "@/lib/os/format";
+import type { ActionResult } from "@/lib/os/types";
 import {
   CONTENT_HIRING_PATH, CONTENT_NOTES_MAX, CONTENT_STATUSES, STATUS_TONE, torontoDate, torontoDateTime,
   type ContentApplicationFull, type ContentListRow, type ContentStatus,
@@ -134,14 +135,17 @@ export function ContentList({ rows, base = CONTENT_HIRING_PATH }: { rows: Conten
   );
 }
 
-export function ContentReviewForm({ a }: { a: ContentApplicationFull }) {
+// The action is passed in only by the local demo; WEC OS uses the real one.
+export function ContentReviewForm({ a, action = saveContentReview }: {
+  a: ContentApplicationFull; action?: (state: ActionResult, fd: FormData) => Promise<ActionResult>;
+}) {
   // Controlled, so React's reset after a form action never wipes what was picked.
   const [status, setStatus] = useState<ContentStatus>(a.status);
   const [rating, setRating] = useState<number | null>(a.rating);
   const [when, setWhen] = useState(toLocalInput(a.interview_at));
   const [notes, setNotes] = useState(a.notes);
   return (
-    <ActionForm action={saveContentReview} ariaLabel="Your review">
+    <ActionForm action={action} ariaLabel="Your review">
       <input type="hidden" name="id" value={a.id} />
       <fieldset className="os-fieldset">
         <legend>Review</legend>
@@ -150,6 +154,11 @@ export function ContentReviewForm({ a }: { a: ContentApplicationFull }) {
             <select name="status" value={status} onChange={e => setStatus(e.target.value as ContentStatus)}>
               {(Object.keys(CONTENT_STATUSES) as ContentStatus[]).map(s => <option key={s} value={s}>{CONTENT_STATUSES[s]}</option>)}
             </select>
+            <small>
+              {status === "accepted"
+                ? "Accepted hands this person to the VP Operations to onboard: their name, Western email and role go over when you save."
+                : "Set Accepted once they say yes. That hands them to the VP Operations to onboard."}
+            </small>
           </label>
           <div className="os-field">
             <span id="ch-rating">Rating</span>
@@ -199,7 +208,12 @@ export function ResumeViewer({ src, name }: { src: string; name: string }) {
 
 // Folded shut by default and set apart in red at the bottom of the page, so
 // nothing in it can be pressed by accident.
-export function ContentDangerZone({ open, count }: { open: boolean; count: number }) {
+type Act = (state: ActionResult, fd: FormData) => Promise<ActionResult>;
+
+// The actions are passed in only by the local demo; WEC OS uses the real ones.
+export function ContentDangerZone({ open, count, setOpenAction = setContentOpen, closeAction = closeContentRound }: {
+  open: boolean; count: number; setOpenAction?: Act; closeAction?: Act;
+}) {
   return (
     <details className="os-danger-zone">
       <summary>Danger zone <span className="os-muted">Content team applications</span></summary>
@@ -212,7 +226,7 @@ export function ContentDangerZone({ open, count }: { open: boolean; count: numbe
               ? "Closing it takes the Content team card off /apply and /links and the form refuses new applications. Everyone who already applied stays here."
               : "Reopening puts the form back on /apply and /links."}
           </p>
-          <ActionForm action={setContentOpen} ariaLabel={open ? "Close the form" : "Open the form"}
+          <ActionForm action={setOpenAction} ariaLabel={open ? "Close the form" : "Open the form"}
                       confirm={open ? "Close the Content team form? No one can apply until you reopen it." : undefined}>
             <input type="hidden" name="open" value={open ? "false" : "true"} />
             <div className="os-row"><SubmitButton variant={open ? "danger" : "primary"}>{open ? "Close the form" : "Reopen the form"}</SubmitButton></div>
@@ -221,7 +235,7 @@ export function ContentDangerZone({ open, count }: { open: boolean; count: numbe
         <div className="os-stack">
           <h3>Close the round</h3>
           <p>Do this only after the new team members have accepted. It deletes all {count} applications, every resume, every rating and every note, as the privacy policy promises, and closes the form. The Content hiring tab then goes away; to start the next round, open this page from your profile menu and reopen the form. It cannot be undone.</p>
-          <ActionForm action={closeContentRound} ariaLabel="Close the round"
+          <ActionForm action={closeAction} ariaLabel="Close the round"
                       confirm={`Delete all ${count} applications and their resumes, and close the form? This cannot be undone.`}>
             <div className="os-stack">
               <label className="os-field"><span>Type DELETE to confirm</span>
