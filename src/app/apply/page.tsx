@@ -3,7 +3,8 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { PRIVACY_PATH } from "@/lib/privacy";
 import { Arrow, Logo } from "@/components/graphics/DraftGraphics";
-import { APPLY_PATH, MEMBER_APPLY_PATH, REP_APPLICATIONS_PATH } from "@/lib/applyRoutes";
+import { APPLY_PATH, CONTENT_APPLICATIONS_PATH, MEMBER_APPLY_PATH, REP_APPLICATIONS_PATH } from "@/lib/applyRoutes";
+import { contentApplicationsOn } from "@/lib/contentApplicationsServer";
 
 /**
  * /apply: the one door, with a choice behind it.
@@ -20,7 +21,8 @@ import { APPLY_PATH, MEMBER_APPLY_PATH, REP_APPLICATIONS_PATH } from "@/lib/appl
  * printed QR code from before the split, a link passed along by a friend.
  *
  * The First Year Rep page says for itself whether applications are open, so
- * this card always links to it.
+ * this card always links to it. The Content team card shows only while
+ * WEC_CONTENT_APPLICATIONS=on (7 Dec 2026), so a closed round is not a dead end.
  *
  * connection() keeps this route rendered per request, as it was when the exec
  * card read a runtime setting; it is cheap and keeps the page from going stale
@@ -42,6 +44,7 @@ export const metadata: Metadata = {
 
 export default async function ApplyPage() {
   await connection();
+  const contentOpen = contentApplicationsOn();
 
   return (
     <main className="apply-page">
@@ -54,7 +57,7 @@ export default async function ApplyPage() {
 
       <div className="apply-card apply-choose">
         <h1>What are you applying for?</h1>
-        <p>Two different things, two different forms. Pick the one you came for.</p>
+        <p>Different things, different forms. Pick the one you came for.</p>
 
         <ul className="apply-choices">
           <li>
@@ -75,6 +78,17 @@ export default async function ApplyPage() {
               </span>
             </Link>
           </li>
+          {contentOpen ? (
+            <li>
+              <Link href={CONTENT_APPLICATIONS_PATH} className="apply-choice">
+                <span className="micro" aria-hidden="true">03</span>
+                <span className="apply-choice-title">Join the Content team<Arrow diagonal /></span>
+                <span className="apply-choice-note">
+                  For Western students who make posts, videos and designs. Takes about 10 minutes.
+                </span>
+              </Link>
+            </li>
+          ) : null}
         </ul>
       </div>
 
