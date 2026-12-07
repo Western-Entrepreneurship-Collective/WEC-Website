@@ -1,0 +1,38 @@
+/* Content team hiring in WEC OS (/os/content-hiring). */
+
+.os-ch-pipeline { display: flex; flex-wrap: wrap; gap: 6px; }
+.os-ch-pipeline button {
+  font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid #d8d2df; background: var(--white);
+  color: #3f3549; border-radius: 999px; cursor: pointer; display: inline-flex; gap: 6px; align-items: baseline;
+}
+.os-ch-pipeline button b { font-variant-numeric: tabular-nums; color: var(--purple); }
+.os-ch-pipeline button.is-on { background: var(--purple); border-color: var(--purple); color: var(--white); }
+.os-ch-pipeline button.is-on b { color: var(--white); }
+.os-ch-pipeline button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+.os-ch-filters { display: grid; grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(140px, 1fr)); gap: 12px; align-items: end; }
+@media (max-width: 760px) { .os-ch-filters { grid-template-columns: 1fr 1fr; } .os-ch-search { grid-column: 1 / -1; } }
+
+.os-ch-rating { display: inline-flex; gap: 3px; align-items: center; white-space: nowrap; }
+.os-ch-rating > i { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--line, #e4dfea); }
+.os-ch-rating > i.is-on { background: var(--purple); }
+.os-ch-rating > span { margin-left: 6px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.os-ch-rate { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.os-ch-rate button {
+  font: inherit; width: 36px; height: 36px; border: 1px solid #c9c3d1; background: var(--white); cursor: pointer; border-radius: 50%;
+}
+.os-ch-rate button.is-on { background: var(--purple); border-color: var(--purple); color: var(--white); }
+.os-ch-rate button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+.os-ch-resume { position: relative; border: 1px solid #e4dfea; background: #f4f2f7; min-height: 200px; }
+.os-ch-resume iframe { position: relative; z-index: 1; display: block; width: 100%; height: min(85vh, 1100px); border: 0; background: transparent; }
+.os-ch-resume-wait { position: absolute; z-index: 0; inset: 16px auto auto 16px; margin: 0; }
+
+.os-ch-answers dd { margin: 4px 0 0; white-space: pre-wrap; }
+.os-ch-contact { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+@media (max-width: 760px) {
+  .os-ch-table td:first-child { min-width: 150px; }
+  .os-ch-rating > span { display: none; }
+}

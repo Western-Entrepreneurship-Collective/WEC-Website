@@ -1,7 +1,7 @@
 import "server-only";
 import { serviceRpc } from "@/lib/os/admin";
 import { repApplicationsOn } from "@/lib/repApplicationsServer";
-import { contentApplicationsOn } from "@/lib/contentApplicationsServer";
+import { contentApplicationsOpen } from "@/lib/contentApplicationsServer";
 
 /**
  * What /links needs from the server, and nothing more.
@@ -32,10 +32,10 @@ export async function nextPublicEvent(): Promise<NextEvent | null> {
 }
 
 /** The open application rounds, from the same switches the forms themselves read. */
-export function openRoles() {
+export async function openRoles() {
   return {
     rep: repApplicationsOn(),
     exec: process.env.WEC_EXEC_APPLICATIONS === "on",
-    content: contentApplicationsOn(),
+    content: await contentApplicationsOpen(),
   };
 }

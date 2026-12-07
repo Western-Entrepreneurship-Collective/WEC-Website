@@ -47,7 +47,7 @@ function eventWhen(iso: string) {
 
 export default async function LinksPage() {
   await connection();
-  const [event, roles] = await Promise.all([nextPublicEvent(), Promise.resolve(openRoles())]);
+  const [event, roles] = await Promise.all([nextPublicEvent(), openRoles()]);
 
   return (
     <main className="links-page">

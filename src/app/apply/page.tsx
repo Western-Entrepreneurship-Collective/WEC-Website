@@ -4,7 +4,7 @@ import Link from "next/link";
 import { PRIVACY_PATH } from "@/lib/privacy";
 import { Arrow, Logo } from "@/components/graphics/DraftGraphics";
 import { APPLY_PATH, CONTENT_APPLICATIONS_PATH, MEMBER_APPLY_PATH, REP_APPLICATIONS_PATH } from "@/lib/applyRoutes";
-import { contentApplicationsOn } from "@/lib/contentApplicationsServer";
+import { contentApplicationsOpen } from "@/lib/contentApplicationsServer";
 
 /**
  * /apply: the one door, with a choice behind it.
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
 
 export default async function ApplyPage() {
   await connection();
-  const contentOpen = contentApplicationsOn();
+  const contentOpen = await contentApplicationsOpen();
 
   return (
     <main className="apply-page">
