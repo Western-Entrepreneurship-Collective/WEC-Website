@@ -6,12 +6,14 @@ import { Person } from "@/components/os/ui";
 import { supabaseEnv } from "@/lib/os/config";
 import { can, displayName, requireMe } from "@/lib/os/dal";
 import { RpcError, createClient, rpc } from "@/lib/os/supabase";
+import { CONTENT_HIRING_PATH, CONTENT_HIRING_PERMISSION } from "@/lib/contentReview";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   if (!supabaseEnv()) redirect("/os/login");
   const me = await requireMe();
   const supabase = await createClient();
-  const [{ count }, reviewsApplications] = await Promise.all([
+  const hiresContent = can(me, CONTENT_HIRING_PERMISSION);
+  const [{ count }, reviewsApplications, contentTab] = await Promise.all([
     supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
     // Only the First Year Rep hiring reviewers get the Applications tab. If the
     // reviews migration is not in the database yet, the tab stays hidden rather
@@ -22,6 +24,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       if (!(error instanceof RpcError && error.code === "PGRST202")) console.error("[os] rep_is_reviewer failed", (error as RpcError)?.code);
       return false;
     }),
+    // Content hiring: the tab hides once the round is over (form closed, no one
+    // left). Missing function or any failure: hidden, never an error page.
+    hiresContent ? rpc<boolean>("content_nav").catch(() => false) : Promise.resolve(false),
   ]);
   const nav: NavItem[] = [
     { href: "/os", label: "My tasks" },
@@ -30,6 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/os/teams", label: "Teams" },
     { href: "/os/calendar", label: "Calendar" },
     ...(reviewsApplications ? [{ href: "/os/applications", label: "Applications" }] : []),
+    ...(contentTab ? [{ href: CONTENT_HIRING_PATH, label: "Content hiring" }] : []),
     ...(can(me, "overview.view") ? [{ href: "/os/overview", label: "Team overview" }] : []),
     ...(can(me, "members.view") ? [{ href: "/os/members", label: "Members" }] : []),
     ...(me.is_president ? [{ href: "/os/president", label: "All of WEC" }] : []),
@@ -46,6 +52,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Link href="/os/profile">Your profile</Link>
             <Link href="/os/sops">SOP library</Link>
             <Link href="/os/meetings">Meeting notes</Link>
+            {/* With the tab hidden between rounds, this is the way back in to reopen the form. */}
+            {hiresContent && !contentTab ? <Link href={CONTENT_HIRING_PATH}>Content hiring (closed)</Link> : null}
             <form action={logout}><button type="submit">Sign out</button></form>
           </div>
         </details>

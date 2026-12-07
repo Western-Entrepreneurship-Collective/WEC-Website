@@ -14,6 +14,46 @@ export function contentApplicationsOn() {
   return process.env.WEC_CONTENT_APPLICATIONS === "on";
 }
 
+/**
+ * The form is open when the Vercel switch is on AND the VP Content has not closed
+ * it in WEC OS (/os/content-hiring, os.settings content_applications_open).
+ *
+ * If the database cannot answer: pages (/apply, /links) go by the Vercel switch
+ * alone, so a blip never hides the card; the form itself (failClosed) refuses,
+ * since it could not save anyway. A database without the review migration yet
+ * counts as open.
+ */
+export async function contentApplicationsOpen({ failClosed = false } = {}) {
+  if (!contentApplicationsOn()) return false;
+  try {
+    return (await serviceRpc<boolean>("service_content_open")) !== false;
+  } catch (error) {
+    if (/could not find the function/i.test((error as Error)?.message ?? "")) return true;
+    console.error("[content-applications] open check failed");
+    return !failClosed;
+  }
+}
+
+/** Deletes resumes from storage after the round is closed. Returns how many failed. */
+export async function removeContentResumes(paths: string[]) {
+  if (!paths.length) return 0;
+  let failed = 0;
+  const storage = createServiceClient().storage.from(BUCKET);
+  // The storage API takes up to 1000 paths per call.
+  for (let i = 0; i < paths.length; i += 1000) {
+    const { error } = await storage.remove(paths.slice(i, i + 1000));
+    if (error) failed += Math.min(1000, paths.length - i);
+  }
+  return failed;
+}
+
+/** A one-minute link to a resume: shown in the browser, or saved when a file name is given. */
+export async function signedResumeUrl(path: string, downloadAs?: string) {
+  const { data, error } = await createServiceClient().storage.from(BUCKET).createSignedUrl(path, 60, downloadAs ? { download: downloadAs } : undefined);
+  if (error || !data) return null;
+  return data.signedUrl;
+}
+
 const BUCKET = "hiring-resumes";
 const FOLDER = "content-team-2026-27";
 

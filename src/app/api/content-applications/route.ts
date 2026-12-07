@@ -4,15 +4,16 @@
  *      form data: "application" (the answers as JSON) and "resume" (a PDF), and
  *      saves both (src/lib/contentApplicationsServer.ts).
  *
- * Open only while WEC_CONTENT_APPLICATIONS=on. Off, GET says closed and POST
- * refuses with not_connected before reading anything.
+ * Open only while WEC_CONTENT_APPLICATIONS=on and the VP Content has not closed
+ * the form in WEC OS. Closed, GET says so and POST refuses with not_connected
+ * before reading anything.
  *
  * The upload is hardened in this order: the body's size first (before reading
  * it), then the answers and consent, then the file's name, type and size, then its
  * real first bytes. ⛔ No answers and no file contents are logged.
  */
 import { HONEYPOT, RESUME_FIELD, RESUME_MAX_BYTES, checkContentApplication, cleanContentSubmission, resumeProblem } from "@/lib/contentApplications";
-import { RATE_WINDOW_MS, contentApplicationsOn, isPdf, overLimit, saveContentApplication } from "@/lib/contentApplicationsServer";
+import { RATE_WINDOW_MS, contentApplicationsOpen, isPdf, overLimit, saveContentApplication } from "@/lib/contentApplicationsServer";
 import { clientIp } from "@/lib/repApplicationsServer";
 import { hasConsent } from "@/lib/privacy";
 
@@ -25,7 +26,7 @@ function send(body: unknown, status = 200, headers: Record<string, string> = {})
 }
 
 export async function GET() {
-  const on = contentApplicationsOn();
+  const on = await contentApplicationsOpen();
   return send({ connected: on, ready: on });
 }
 
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
   if (overLimit(clientIp(request))) {
     return send({ error: "rate_limited" }, 429, { "Retry-After": String(Math.ceil(RATE_WINDOW_MS / 1000)) });
   }
-  if (!contentApplicationsOn()) return send({ error: "not_connected" }, 503);
+  if (!(await contentApplicationsOpen({ failClosed: true }))) return send({ error: "not_connected" }, 503);
 
   // Refuse an oversized body before reading it. No length at all is refused too.
   const length = Number(request.headers.get("content-length") ?? "");
