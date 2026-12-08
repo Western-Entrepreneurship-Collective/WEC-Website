@@ -28,6 +28,28 @@ language sql stable security definer set search_path = '' as $$
   )
 $$;
 
+-- An own-request step goes to every President except the one who took it. If that leaves
+-- nobody (the President is acting as VP Finance, or the seat is empty), the system
+-- administrators are told instead, so someone other than the actor always sees it.
+create function private.notify_own_request(p_id uuid, p_dedupe text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare h uuid; told int := 0;
+begin
+  for h in
+    select distinct a.executive_id from os.position_assignments a
+    join os.positions p on p.id = a.position_id
+    where p.org_role = 'president' and a.during @> private.today() and a.executive_id is distinct from auth.uid()
+  loop
+    perform private.notify(h, 'expense.own_request', 'expense', p_id, p_dedupe);
+    told := told + 1;
+  end loop;
+  if told = 0 then
+    for h in select s.executive_id from os.system_admins s where s.executive_id is distinct from auth.uid() loop
+      perform private.notify(h, 'expense.own_request', 'expense', p_id, p_dedupe);
+    end loop;
+  end if;
+end $$;
+
 create function private.notify_finance(p_kind text, p_id uuid, p_dedupe text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare h uuid;
@@ -40,9 +62,11 @@ begin
 end $$;
 
 -- ─── Who reads a request ────────────────────────────────────────────────────
--- As before (the requester, and the VP Finance), plus the President for any request made by
--- someone who holds the finance permission: the President is told of those and must be able
--- to open them, with their history and receipts.
+-- As before (the requester, and the VP Finance), plus the President (and the system administrators,
+-- who are told when no other President is) for any request on which
+-- the person who asked also took a finance step. Keyed on the request's own history, so the
+-- President keeps access after that person leaves the seat, and gains none to requests they
+-- made before holding it.
 create or replace function private.can_read_expense(p_id uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select coalesce(private.is_active_exec(), false) and exists (
@@ -50,19 +74,23 @@ language sql stable security definer set search_path = '' as $$
     where r.id = p_id and (
       r.requester_id = auth.uid()
       or coalesce(private.has_perm('finance.manage'), false)
-      or (coalesce(private.is_president(), false) and coalesce(private.exec_has_perm(r.requester_id, 'finance.manage'), false))
+      or ((coalesce(private.is_president(), false) or coalesce(private.is_admin(), false)) and exists (
+        select 1 from os.expense_history h
+        where h.request_id = r.id and h.actor_id = r.requester_id
+          and h.action in ('approved', 'rejected', 'reimbursement_approved', 'reimbursement_returned', 'reimbursement_rejected', 'reimbursed')))
     )
   )
 $$;
 
 -- ─── Paying back stays shut until the club can pay ──────────────────────────
 -- Checked on the row, so every way of reaching 'reimbursed' meets it. Migrations and the local
--- seed have no signed-in person and are not held by it.
+-- seed have no signed-in person and are not held by it. Only true opens it: any other value
+-- typed under Admin, Settings keeps it shut rather than raising an error.
 create function private.expense_payout_gate() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if new.status = 'reimbursed' and old.status is distinct from 'reimbursed' and auth.uid() is not null
-     and coalesce((select (value #>> '{}')::boolean from os.settings where key = 'expense_payouts_open'), false) is not true then
+     and coalesce((select value in ('true'::jsonb, '"true"'::jsonb) from os.settings where key = 'expense_payouts_open'), false) is not true then
     raise exception 'Paying back is switched off until the club has an account to pay from. A system administrator turns it on under Admin, Settings.' using errcode = 'P0409';
   end if;
   return new;
@@ -105,7 +133,7 @@ begin
   if auth.uid() is not null and new.requester_id = auth.uid()
      and new.status in ('approved', 'rejected', 'reimbursement_approved', 'reimbursement_returned', 'reimbursement_rejected', 'reimbursed') then
     perform private.audit('expense.own_request', 'expense', new.id, jsonb_build_object('from', old.status, 'to', new.status));
-    perform private.notify_presidents('expense.own_request', 'expense', new.id, 'expense.own_request:' || new.id || ':' || new.status || ':' || stamp);
+    perform private.notify_own_request(new.id, 'expense.own_request:' || new.id || ':' || new.status || ':' || stamp);
   end if;
   return null;
 end $$;
