@@ -15,9 +15,11 @@ const decisionOf = <T extends string>(fd: FormData, allowed: readonly T[], messa
 };
 
 export async function saveExpenseRequest(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  const id = optional(fd, "id") ? uuid(fd, "id") : null;
-  let saved = id;
+  // The id is read inside run(), so a bad one comes back as a message instead of an error page.
+  let id: string | null = null;
+  let saved: string | null = null;
   const r = await run(async () => {
+    id = optional(fd, "id") ? uuid(fd, "id") : null;
     saved = await rpc<string>("save_expense_request", {
       p_id: id, p_event: uuid(fd, "event"), p_item: text(fd, "item", { max: 160, label: "What you are buying" }),
       p_reason: optional(fd, "reason", 2000) ?? "", p_amount: money(fd, "amount", { label: "The estimate" }), p_expected: expected(fd),

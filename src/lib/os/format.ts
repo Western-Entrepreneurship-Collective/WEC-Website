@@ -87,10 +87,13 @@ const LABELS: Record<string, string> = {
   draft: "Draft", changes_requested: "Changes requested", rejected: "Rejected", approved: "Approved", completed: "Completed", archived: "Archived", planning: "Planning", active: "Active", on_hold: "On hold",
   not_required: "No approval needed", behind: "Behind", on_track: "On track", not_started: "Not started", needs_lead: "Needs a lead", published: "Published", superseded: "Superseded", open: "Open", low: "Low", normal: "Normal", high: "High", urgent: "Urgent", running: "Running", succeeded: "Succeeded", failed: "Failed", dead: "Failed for good", skipped: "Skipped", invited: "Invited", deactivated: "Deactivated",
   EVENT: "Event project", GLOBAL: "Shared project", INTERNAL: "Team project",
-  requested: "Waiting for approval", withdrawn: "Withdrawn", reimbursement_submitted: "Reimbursement sent", reimbursement_returned: "Sent back",
+  withdrawn: "Withdrawn", reimbursement_submitted: "Reimbursement sent", reimbursement_returned: "Sent back",
   reimbursement_approved: "Reimbursement approved", reimbursement_rejected: "Reimbursement rejected", reimbursed: "Paid back",
 };
 export const label = (v: string | null | undefined) => (v ? LABELS[v] ?? v.replace(/_/g, " ") : "");
+// "requested" is also a step in a cross-team task's history, where it must keep reading "requested".
+// An expense that is "requested" is waiting for the VP Finance, so finance says it its own way.
+export const expenseLabel = (v: string | null | undefined) => (v === "requested" ? "Waiting for approval" : label(v));
 
 const NOTIFICATION_TEXT: Record<string, string> = {
   "task.assigned": "Assigned to you", "task.commented": "New comment", "task.completed": "Completed", "task.deadline_changed": "Deadline changed", "task.blocked": "Blocked by another task", "task.unblocked": "No longer blocked", "task.blocked_escalated": "Blocked for too long",
@@ -101,6 +104,8 @@ const NOTIFICATION_TEXT: Record<string, string> = {
   "project.generated": "New project for your team", "deliverable.handed_in": "A deliverable came in", "project.team_added": "Your team was added to a project", "project.deadline": "Project due soon",
   "sop.submitted": "SOP to approve", "sop.returned": "SOP revision returned", "sop.published": "SOP revision published", "sop.review_due": "SOP due for review", "announcement.published": "New announcement",
   "rep.booked": "A First Year Rep booked an interview with you: send the meeting link", "rep.cancelled": "A First Year Rep interview with you was moved or cancelled",
+  "expense.requested": "Expense request to decide", "expense.decided": "Decision on your expense request", "expense.reimbursement_submitted": "Reimbursement to review",
+  "expense.reimbursement_decided": "Decision on your reimbursement", "expense.reimbursed": "You were paid back", "expense.own_request": "The VP Finance decided their own expense request",
 };
 export const notificationText = (kind: string) => NOTIFICATION_TEXT[kind] ?? kind;
 
@@ -114,6 +119,7 @@ export function entityHref(type: string, id: string | null) {
     case "meeting": return `/os/meetings/${id}`;
     case "announcement": return "/os";
     case "rep_application": return `/os/applications/${id}`;
+    case "expense": return `/os/finance/${id}`;
     default: return null;
   }
 }

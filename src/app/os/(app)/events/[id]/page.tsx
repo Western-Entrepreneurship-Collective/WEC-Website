@@ -157,7 +157,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
         </Section>
       ) : null}
 
-      <EventFinance me={me} eventId={id} />
+      <EventFinance me={me} eventId={id} archived={event.status === "archived"} />
 
       <div className="os-split">
         <div className="os-stack-lg">

@@ -53,7 +53,7 @@ const TONES: Record<string, string> = {
   clarification_requested: "warn", changes_requested: "warn", revisions_requested: "warn", invited: "warn", on_hold: "warn", blocked: "bad", rejected: "bad", declined: "bad", failed: "bad", dead: "bad", urgent: "bad", high: "warn",
   requested: "warn", reimbursement_submitted: "warn", reimbursement_returned: "warn", reimbursement_approved: "info", reimbursement_rejected: "bad", reimbursed: "good",
 };
-export const Pill = ({ value }: { value: string | null | undefined }) => (value ? <span className={`os-pill os-tone-${TONES[value] ?? "plain"}`}>{label(value)}</span> : null);
+export const Pill = ({ value, text }: { value: string | null | undefined; text?: string }) => (value ? <span className={`os-pill os-tone-${TONES[value] ?? "plain"}`}>{text ?? label(value)}</span> : null);
 
 export function Progress({ value }: { value: number }) {
   return (

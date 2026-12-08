@@ -11,7 +11,7 @@ import {
   decideExpenseRequest, decideReimbursement, markReimbursed, removeExpenseReceipt, saveExpenseRequest, submitReimbursement, withdrawExpenseRequest,
 } from "@/lib/os/actions/finance";
 import { can, getDirectory, nameLookup, requireMe } from "@/lib/os/dal";
-import { formatDate, formatDateTime, formatMoney, label, todayToronto, torontoDateKey } from "@/lib/os/format";
+import { expenseLabel, formatDate, formatDateTime, formatMoney, label, todayToronto, torontoDateKey } from "@/lib/os/format";
 import { createClient, rpc } from "@/lib/os/supabase";
 
 export const metadata: Metadata = { title: "Expense request" };
@@ -21,6 +21,8 @@ const STEP: Record<string, string> = {
   reimbursement_submitted: "Reimbursement sent", reimbursement_approved: "Reimbursement approved", reimbursement_returned: "Sent back",
   reimbursement_rejected: "Reimbursement rejected", reimbursed: "Paid back",
 };
+// Finance steps that, taken by the person who asked, are their own request (on the record, and the President is told).
+const DECISIONS = new Set(["approved", "rejected", "reimbursement_approved", "reimbursement_returned", "reimbursement_rejected", "reimbursed"]);
 
 const WAITING: Record<string, string> = {
   requested: "Waiting for the VP Finance to decide.",
@@ -72,7 +74,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
       <nav className="os-crumbs" aria-label="You are here"><Link href="/os/finance">Expenses</Link></nav>
       <header className="os-fin-head">
         <h1>{r.item}</h1>
-        <div className="os-row os-wrap"><Pill value={r.status} /><span className="os-muted">{event ? <Link className="os-link" href={`/os/events/${event.id}`}>{event.name}</Link> : "An event"}</span></div>
+        <div className="os-row os-wrap"><Pill value={r.status} text={expenseLabel(r.status)} /><span className="os-muted">{event ? <Link className="os-link" href={`/os/events/${event.id}`}>{event.name}</Link> : "An event"}</span></div>
       </header>
 
       <div className="os-split">
@@ -216,7 +218,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
               {log.map(h => (
                 <li key={h.id}>
                   <span className="os-muted">{formatDateTime(h.created_at)}</span>
-                  {STEP[h.action] ?? label(h.action)} by {nameOf(h.actor_id)}{h.amount != null ? `, ${formatMoney(h.amount)}` : ""}
+                  {STEP[h.action] ?? label(h.action)} by {nameOf(h.actor_id)}{DECISIONS.has(h.action) && h.actor_id === r.requester_id ? " (own request)" : ""}{h.amount != null ? `, ${formatMoney(h.amount)}` : ""}
                   {h.note ? <p className="os-pre">{h.note}</p> : null}
                 </li>
               ))}

@@ -347,7 +347,8 @@ select is((select row(budget, pending, approved, spent, paid_back, remaining)::t
 
 -- ─── What was recorded ──────────────────────────────────────────────────────
 reset role;
-select is((select count(distinct action)::int from os.audit_log where entity_type = 'expense' and action like 'expense.%'), 10, 'Each kind of step is in the audit log');
+-- 11: the ten steps, plus expense.own_request from 20261208000300 (the VP Finance deciding their own request above).
+select is((select count(distinct action)::int from os.audit_log where entity_type = 'expense' and action like 'expense.%'), 11, 'Each kind of step is in the audit log');
 select is((select count(*)::int from os.audit_log where action = 'budget.set' and entity_id = current_setting('t.e')::uuid), 2, 'and each budget change');
 select is((select coalesce(array_agg(distinct k order by k), '{}') from os.audit_log, jsonb_object_keys(changes) k where entity_type = 'expense' or action = 'budget.set'),
   array['attachment_id', 'fields', 'from', 'receipt', 'status', 'to'], 'The audit log keeps only statuses, field names and ids, under a fixed set of keys');
@@ -357,7 +358,9 @@ select is((select count(*)::int from os.audit_log a, jsonb_path_query(a.changes,
       or (v #>> '{}') in ('Posters', 'Print 40 posters', 'Banner', 'Stage banner', 'Stage banner, bigger', 'Markers', 'Tape', 'Table cloths', 'Lanyards', 'Name tags', 'Own request',
         'Within the poster budget', 'Use what we have', 'Less than asked', 'Need the till slip', 'Wrong date', 'Not something we reimburse', 'Receipt matches', 'e-transfer sent', 'Self approved',
         'Paid cash at the market', 'Till slip lost, paid cash', 'Supplier sent none', 'Venue is covered by the faculty'))), 0, 'and no value in it is an amount, an item, a reason or a note');
-select is((select count(*)::int from os.notifications where entity_type = 'expense') + (select count(*)::int from os.jobs where entity_type = 'expense'), 0, 'Nothing was queued for notifications or email');
+-- Since 20261208000300 every step tells the next person (tested in 11_finance_notices.sql). Email still goes only
+-- through the daily digest, never a job per expense.
+select is((select count(*)::int from os.jobs where entity_type = 'expense'), 0, 'No email job is queued per expense');
 
 select * from finish();
 rollback;

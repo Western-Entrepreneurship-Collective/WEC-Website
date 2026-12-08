@@ -65,3 +65,7 @@ update os.executives set status = 'deactivated', deactivated_at = now() where em
 
 -- Past the welcome screen, so tests and local browsing start on Home.
 update os.executives set onboarding = '{"welcomed":"2026-10-01T12:00:00Z"}' where email like '%@wec.test';
+
+-- Local only: paying back is open here so the finance tests and screens can run the whole road.
+-- Live keeps it off until the club has an account (see 20261208000300_os_finance_notices.sql).
+update os.settings set value = 'true' where key = 'expense_payouts_open';

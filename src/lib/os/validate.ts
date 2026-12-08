@@ -74,8 +74,11 @@ export function torontoToIso(local: string) {
 /** Dollars and cents as typed ("12", "12.5", "$1,200.00"). Returned as a string so the database reads it as exact money. */
 export function money(fd: FormData, key: string, opts: { label?: string; allowZero?: boolean } = {}) {
   const label = opts.label ?? "The amount";
-  const raw = String(fd.get(key) ?? "").trim().replace(/^\$/, "").replace(/,/g, "");
-  if (!raw) throw new Invalid(`${label} is required.`);
+  const typed = String(fd.get(key) ?? "").trim().replace(/^\$/, "");
+  if (!typed) throw new Invalid(`${label} is required.`);
+  // A comma is only a thousands separator ("1,200.00"). "12,50" is refused rather than read as 1250.
+  if (typed.includes(",") && !/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(typed)) throw new Invalid(`${label} must be dollars and cents, like 12.50. Use a dot for cents.`);
+  const raw = typed.replace(/,/g, "");
   if (!/^\d{1,8}(\.\d{1,2})?$/.test(raw)) throw new Invalid(`${label} must be dollars and cents, like 12.50.`);
   const value = Number(raw);
   if (value === 0 && !opts.allowZero) throw new Invalid(`${label} must be more than $0.`);

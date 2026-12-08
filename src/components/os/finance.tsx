@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Empty, Meter, Pill, Tabs } from "@/components/os/ui";
-import { formatDate, formatMoney } from "@/lib/os/format";
+import { expenseLabel, formatDate, formatMoney } from "@/lib/os/format";
 import "@/styles/os-finance.css";
 
 export type Numbers = { budget: number | null; estimated_budget: number | null; pending: number; approved: number; spent: number; paid_back: number; remaining: number | null };
@@ -57,7 +57,7 @@ export function RequestList({ rows, eventName, personName, empty, showEvent = tr
             </div>
             <div className="os-fin-side">
               <span className="os-fin-amount"><small>{amount.name}</small><strong>{money(amount.value)}</strong></span>
-              <Pill value={r.status} />
+              <Pill value={r.status} text={expenseLabel(r.status)} />
             </div>
           </li>
         );
