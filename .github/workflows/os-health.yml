@@ -16,4 +16,7 @@ jobs:
         env:
           URL: ${{ vars.WEC_OS_URL }}
           SECRET: ${{ secrets.WEC_OS_JOBS_SECRET }}
-        run: curl --fail-with-body --silent --show-error --max-time 30 -H "Authorization: Bearer $SECRET" "$URL/api/os/health"
+        # A block, because "Authorization: Bearer" on one plain line reads as a new YAML key, which made
+        # GitHub reject the whole file and mail a failed run on every push.
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 30 -H "Authorization: Bearer $SECRET" "$URL/api/os/health"
