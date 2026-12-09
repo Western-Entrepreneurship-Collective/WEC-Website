@@ -1,0 +1,2 @@
+Fake receipt for a test purchase
+Total 48.50

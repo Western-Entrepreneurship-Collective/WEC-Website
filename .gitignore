@@ -14,3 +14,4 @@ artifacts/
 # staged. Wildcard on purpose: the 25 Sept audit found a .gitignore rule that
 # missed a file because the pattern was one letter off.
 .local-signups*
+.claude/loop/

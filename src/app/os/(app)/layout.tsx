@@ -35,6 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/os/events", label: "Events" },
     { href: "/os/teams", label: "Teams" },
     { href: "/os/calendar", label: "Calendar" },
+    { href: "/os/finance", label: "Expenses" },
     ...(reviewsApplications ? [{ href: "/os/applications", label: "Applications" }] : []),
     ...(contentTab ? [{ href: CONTENT_HIRING_PATH, label: "Content hiring" }] : []),
     // The VP Operations seat: everyone hired, waiting to be onboarded.
